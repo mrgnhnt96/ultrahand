@@ -505,11 +505,24 @@ function tokensOf(m, run, list, colors, types, tol, warn, add) {
     const t = types.get(tokens.type);
     const [size, weight] = String(main.font || '').split('/').map(Number);
     if (!t) warn(`token ${tokens.type} isn't a type style in the token file; not checked`);
-    else if (size && ((t.size != null && Math.abs(t.size - size) > tol.font) || (t.weight != null && weight && t.weight !== weight))) {
-      add('type', `${tokens.type} ${t.size}px/${t.weight}`, `${size}px/${weight}`);
+    else if (size) {
+      /* Line height and family only when both the token and the measured element have them:
+         Flutter measurements do, the web inspect pass doesn't yet. */
+      const lh = Number(main.lineHeight);
+      const withLh = t.lineHeight != null && lh > 0;
+      const withFamily = str(t.family) && str(main.family);
+      const off = (t.size != null && Math.abs(t.size - size) > tol.font) || (t.weight != null && weight && t.weight !== weight)
+        || (withLh && Math.abs(t.lineHeight - lh) > tol.font)
+        || (withFamily && familyName(t.family) !== familyName(main.family));
+      const style = (s, w, l, f) => `${s}px/${w}${withLh ? `, line ${+l.toFixed(2)}px` : ''}${withFamily ? `, ${f}` : ''}`;
+      if (off) add('type', `${tokens.type} ${style(t.size, t.weight, t.lineHeight, t.family)}`, style(size, weight, lh, main.family));
     }
   }
 }
+
+/* A font family as compared: its first name, without quotes, a Flutter package prefix
+   (packages/<name>/) or case. */
+export const familyName = (f) => norm(String(f ?? '').split(',')[0]).replace(/^(['"])(.*)\1$/, '$2').replace(/^packages\/[^/]+\//, '').toLowerCase();
 
 /* ---------- Report ---------- */
 
