@@ -1,7 +1,9 @@
 # Measuring a Flutter build
 
 `uh_measure.dart` measures a Flutter screen inside a widget test and writes the files
-`diff.mjs --measured` checks against `design/<flow>/spec.json`:
+`diff.mjs --measured` checks against `design/<flow>/spec.json`. `diff.mjs --flutter <app>`
+writes that widget test, runs it and diffs the result in one command (see "Check a Flutter
+app" in [../README.md](../README.md)); the steps below do the same by hand.
 
 - `inspect-<name>.json`: every piece of text on screen, with its anchor, colours and type.
 - `anchors-<name>.json`: every anchor, in reading order, with its box, words and whether it stays put.
@@ -65,5 +67,7 @@ are added at their place in the order, with boxes as they'd be at the starting o
 `fixtures/sample_app` is a small app built to `fixtures/sample_app/spec.json` with one planted
 mistake: the header title is bold where its type token says medium. Run
 `node --test shared/handoff/flutter/measure.test.mjs`: it runs the app's widget test at three presets in light
-and dark, then checks that `diff.mjs --measured` flags that mistake and nothing else. It skips
+and dark, then checks that `diff.mjs --measured` flags that mistake and nothing else. It then
+runs `diff.mjs --flutter` on the app, with the app's `test/uh_screens.dart`, and checks the
+one command finds the same, plus a state the builder can't show reported as unreachable. It skips
 where Flutter isn't installed. `FLUTTER` names another binary, such as an fvm one.

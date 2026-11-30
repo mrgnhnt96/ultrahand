@@ -1,10 +1,11 @@
 /* The Flutter measuring step against the sample app: its widget test writes the measured runs,
    and diff.mjs --measured on them flags the one planted mistake (the header title's weight)
-   and nothing else. Skips where Flutter isn't installed (FLUTTER names another binary). */
+   and nothing else; diff.mjs --flutter does the same in one command from the app's uhScreen.
+   Skips where Flutter isn't installed (FLUTTER names another binary). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,4 +63,28 @@ test('the sample app, measured: diff.mjs flags the planted type drift and nothin
         assert.equal(new Set(texts).size, texts.length, `${name}: no text measured twice`);
       }
     }
+  });
+
+test('one command: diff.mjs --flutter runs the app\'s uhScreen through the measuring step and flags the planted drift',
+  { skip: !hasFlutter && 'Flutter is not installed', timeout: 10 * 60_000 }, (t) => {
+    const dir = mkdtempSync(join(tmpdir(), 'uh-check-'));
+    t.after(() => rmSync(dir, { recursive: true, force: true }));
+    /* A state the sample app's uhScreen has no widget for. */
+    const spec = JSON.parse(readFileSync(join(app, 'spec.json'), 'utf8'));
+    spec.screens[0].sections[3].members[1].when = { empty: { text: 'Make your first list' } };
+    writeFileSync(join(dir, 'spec.json'), JSON.stringify(spec));
+    const check = (...a) => run(process.execPath, [join(here, '..', 'diff.mjs'), '--spec', join(dir, 'spec.json'), '--flutter', app,
+      '--tokens', join(here, '..', '..', 'theme', 'example.tokens.json'), ...a], { env: { ...process.env, FLUTTER: flutter } });
+
+    const r = check('--json');
+    assert.equal(r.status, 1, r.all);
+    const res = JSON.parse(r.stdout);
+    assert.equal(res.runs, 6, 'the default state at three presets, light and dark');
+    assert.deepEqual(res.misses.map((m) => [m.kind, m.anchor, m.what, m.at.length]), [['token', 'lists.header.lists', 'type', 6]]);
+    assert.deepEqual(res.unreachable, [{ screen: 'lists', state: 'empty', why: 'uhScreen gives no widget for it' }]);
+    assert.deepEqual(res.warnings, []);
+
+    const one = check('--screen', 'lists.your-lists', '--preset', 'small', '--scheme', 'dark');
+    assert.equal(one.status, 0, one.all);
+    assert.match(one.stdout, /^matches the spec, 1 warning \(1 run: 1 screen × 1 presets × 1 schemes\)$/m);
   });
