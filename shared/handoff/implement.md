@@ -24,6 +24,14 @@ a field, the wrapper holding its label, input and message. A list's rows all sha
 `<list anchor>.row`. Anchors never go into visible text, an accessible name, an `id` or a
 class.
 
+In Flutter, `identifier` is never shown or read to people, but it gives the widget a
+semantics node of its own, so wrap the whole control, not a piece of its label. Around a
+sliver, use `SliverSemantics`. A `NavigationRailDestination` or `BottomNavigationBarItem`
+isn't a widget the check can see on its own: put the item's anchor on its `icon`. The check
+reads order as the screen reader does: if the rail or bottom bar comes before the page in
+the widget tree but after it in the spec, give each a `Semantics(container: true, sortKey:
+OrdinalSortKey(…))` in spec order. Don't replace a `Key` that is already there.
+
 ## 2. Build section by section
 
 1. **Parts first.** Each member names its `component` and `variant`. Map each one to the
@@ -36,7 +44,9 @@ class.
    strings file, if the project has one); the named component and variant; the named
    tokens, never a raw colour, size or spacing; the `states` it shows in, and what
    changes in each (`when`); its `layout` per size class.
-4. **Check the section (tier 1) before starting the next.** Fix every miss, then commit.
+4. **Check the section (tier 1) before starting the next,** with the one command for the
+   stack in [Run tier 1](#run-tier-1), scoped to that section's anchor. Fix every miss,
+   then commit. The shell is checked the same way, one chrome section at a time.
 
 ## 3. Check in three tiers
 
@@ -50,12 +60,60 @@ screenshot to check each section.
 | 2. Screenshot pair | Once per screen, when all its sections pass | One screenshot at each of the two presets in the spec's `shots`, in the default state, beside the design at the same preset. Look for what the numbers miss: alignment, visual weight, icons, spacing that reads wrong. |
 | 3. Full review | Once, when the flow is done | One UX review of the running build, every screen of the flow, with the spec and the design as the reference (`ultrahand:review` if the ultrahand plugin is installed). |
 
-Status: a one-command tier 1 check for web builds is coming in the ultrahand plugin. Until
-the project has one, write tier 1 as a UI test: find each of the section's anchors by its
-attribute or identifier, and assert the points above.
-
 Each state needs a way in for the checks: a URL, a fixture or a debug switch the build
-exposes outside production. Note any state you couldn't reach.
+exposes outside production (for Flutter, the builder below). The check reports a state it
+can't reach as `unreachable`; note each one.
+
+### Run tier 1
+
+The ultrahand plugin checks a web or Flutter build against the spec in one command,
+`shared/handoff/diff.mjs` in the plugin's folder (`<ultrahand>` below). The plugin's
+mobile, tablet and desktop skills give that folder as `${CLAUDE_PLUGIN_ROOT}`; otherwise it
+is the newest version folder under `~/.claude/plugins/cache/*/ultrahand/`.
+Run it from the project root after each section, with `--screen` set to that section's
+anchor. It exits 0 when the section matches, 1 on a miss (each line names the anchor,
+state, preset, scheme, the spec and the build) and 2 when it couldn't check. `extra` and
+`unreachable` are warnings.
+
+**Web.** Against the running build, with `{screen}` and `{state}` filled into the URL:
+
+```sh
+node <ultrahand>/shared/handoff/diff.mjs --spec design/<flow>/spec.json \
+  --url 'http://localhost:5173/{screen}?state={state}' --screen lists.your-lists
+```
+
+**Flutter.** No device, emulator or web build: it writes a widget test into
+`build/uh_check/`, runs `flutter test` (or the binary in `FLUTTER`, such as an fvm one) and
+diffs what it measured:
+
+```sh
+node <ultrahand>/shared/handoff/diff.mjs --spec design/<flow>/spec.json \
+  --flutter . --screen lists.your-lists
+```
+
+`--flutter` takes the app's folder. The app gives the check each screen in each state
+through a `uhScreen` function in `test/uh_screens.dart` (`--screens <file>` names another).
+Write it before the first section's check, and add each state as its section is built:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:pantry/main.dart';
+
+Widget? uhScreen(String screen, String state, ThemeMode themeMode) => switch ((screen, state)) {
+      ('lists', 'default') => PantryApp(themeMode: themeMode),
+      ('lists', 'empty') => PantryApp(themeMode: themeMode, lists: const []),
+      _ => null,
+    };
+```
+
+`screen` is the spec screen's `id` and `state` a state's `id`. Return the widget that shows
+that screen in that state with the given theme mode, built in directly with seeded data or
+a fake repository, not reached by taps; it may be `async`. Return `null` for a state the
+app can't show; it is reported `unreachable`. The check sets the size, pixel ratio and
+light or dark itself, at one preset per size class the spec uses.
+
+**Other stacks.** Until there is a command for the stack, write tier 1 as a UI test: find
+each of the section's anchors by its identifier, and assert the points in the tier 1 row.
 
 ## When the build can't match
 

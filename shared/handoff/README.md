@@ -23,9 +23,9 @@ section, a little is screenshots, and one full review comes last.
 
 Status: the generator (`shared/handoff/spec.mjs`) and the tier 1 check for a web build
 (`shared/handoff/diff.mjs`, see [Check a web build](#check-a-web-build)) are built, and the
-mobile, tablet and desktop skills run this stage as their handoff step. Still to come: a
-check path for Flutter and other non-web stacks. Until a stack has its check, tier 1 there
-is done by hand (see [Other stacks](#other-stacks)).
+mobile, tablet and desktop skills run this stage as their handoff step. A Flutter app is
+checked by the same command ([Check a Flutter app](#check-a-flutter-app)). Other stacks have
+no check yet: tier 1 there is done by hand (see [Other stacks](#other-stacks)).
 
 ## The handoff stage
 
@@ -105,8 +105,9 @@ whoever builds the design, with or without this plugin.
    section: its members in order, each with its anchor; fixed copy word for word (into the
    project's strings file if it has one); the named component and variant; the named
    tokens, never a raw value; the states it shows in; and its layout per size class.
-4. **Check the section** with tier 1 before starting the next one (on the web,
-   `diff.mjs --screen <section anchor>`: [Check a web build](#check-a-web-build)). Fix
+4. **Check the section** with tier 1 before starting the next one (`diff.mjs --screen
+   <section anchor>`: [Check a web build](#check-a-web-build), [Check a Flutter
+   app](#check-a-flutter-app)). Fix
    every miss, or record it as a [departure](#departures). Commit.
 5. When a screen's sections all pass, run tier 2 for that screen. When the flow is done,
    run tier 3.
