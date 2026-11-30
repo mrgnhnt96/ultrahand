@@ -129,7 +129,8 @@ that is a problem in the design itself goes back to the designer as a new design
 and the spec is regenerated from it.
 
 Each state needs a way in for the checks: a URL, a fixture or a debug switch the build
-exposes outside production. Tier 1 can't check a state it can't reach, and says so.
+exposes outside production (in a Flutter app, the widget that shows it, from `uhScreen`).
+Tier 1 can't check a state it can't reach, and says so.
 
 ### Departures
 
@@ -479,6 +480,50 @@ pass doesn't report them yet, so there they're skipped. `place` and `maxWidth` a
 (`--px-tol`), and list rows whose left edges are within 4px count as one column. `border`,
 `icon` and `radius` tokens aren't measured. Fixed copy is compared after collapsing white
 space; a field's or toggle's label only has to appear in its text or accessible name.
+
+### Check a Flutter app
+
+`diff.mjs --flutter <app>` runs tier 1 against a Flutter app in one command, with no
+device, emulator or web build. It writes a widget test into `<app>/build/uh_check/`, runs it
+with `flutter test`, and diffs what [`flutter/uh_measure.dart`](flutter/README.md) measured,
+reporting exactly as the web check does:
+
+```sh
+node shared/handoff/diff.mjs --spec design/<flow>/spec.json --flutter . --screen lists.your-lists
+```
+
+The app gives each screen in each state through a builder in `test/uh_screens.dart`
+(`--screens` names another file). It stands in for the web check's `--url` and `--routes`:
+
+```dart
+import 'package:flutter/material.dart';
+import 'package:pantry/main.dart';
+
+Widget? uhScreen(String screen, String state, ThemeMode themeMode) => switch ((screen, state)) {
+      ('lists', 'default') => PantryApp(themeMode: themeMode),
+      ('lists', 'empty') => PantryApp(themeMode: themeMode, lists: const []),
+      _ => null,
+    };
+```
+
+- It returns the widget that shows the screen in that state, with the theme mode given, or
+  `null` when the app can't show it: that state is reported `unreachable`. It may be
+  `async` (return a `Future<Widget?>`). Build the state in directly, with seeded data or a
+  fake repository, rather than reaching it by taps.
+- Each run sets the view to the preset's size at a pixel ratio of 1 and the platform
+  brightness to light or dark, pumps the widget, lets it settle (an animation that never
+  stops is measured after 10 seconds, as it is) and measures it. The runs are the web
+  check's: one preset per width class, each state the checked sections show in, light and
+  dark, narrowed by `--screen`, `--preset` and `--scheme`.
+- `flutter` comes from the `PATH`, or `FLUTTER` names another binary (such as an fvm one).
+  If the test doesn't compile or a run throws, the check exits 2 with the end of the
+  `flutter test` output.
+- `--steps` prints the widget test without running it. `--keep <dir>` keeps the measured
+  files; `--measured <dir>` diffs them again, unreachable states included.
+
+The widget test and its copy of `uh_measure.dart` are rewritten on each check; `build/` is in
+a Flutter app's `.gitignore`. The sample app in `flutter/fixtures/sample_app` has a
+`test/uh_screens.dart`; `flutter/measure.test.mjs` checks it with this command.
 
 ## Sources
 

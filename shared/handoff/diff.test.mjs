@@ -1,7 +1,7 @@
 // node --test shared/handoff/diff.test.mjs   (the last test needs Chrome; it skips without it)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,7 +10,7 @@ import { buildIndex } from '../theme/tokens.mjs';
 import { generate, readPresets } from './spec.mjs';
 import {
   plan, driveSteps, diff, report, readMeasured, statesOf, pickPresets, locate, toHref, runName,
-  placeOf, columnsOf, layoutAt, patternRe, nearColor, where, familyName,
+  placeOf, columnsOf, layoutAt, patternRe, nearColor, where, familyName, flutterTest, readUnreachable,
 } from './diff.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -351,6 +351,111 @@ test('the command: --measured diffs a kept pass, exit 0 on a match, 1 on a miss,
     const steps = cmd('--url', 'http://localhost:1/{screen}?s={state}', '--screen', 'lists', '--preset', 'small', '--steps');
     assert.equal(steps.status, 0);
     assert.equal(JSON.parse(steps.stdout).filter((s) => s.inspect).length, 4);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('flutterTest: one widget test per run, from the app\'s uhScreen, at the preset in its scheme', () => {
+  const { runs } = plan({ spec: pantry(), only: ['lists'], presets: ['small'], reach: () => ({ url: null, steps: [] }) });
+  const dart = flutterTest(runs, { screens: '../../test/uh_screens.dart', title: 'Pantry' });
+  assert.match(dart, /^\/\/ Written by ultrahand's diff\.mjs --flutter for Pantry;/);
+  assert.match(dart, /import 'uh_measure\.dart';\nimport '\.\.\/\.\.\/test\/uh_screens\.dart' as app;/);
+  assert.deepEqual(dart.match(/^ {2}\('.*\),$/gm), [
+    "  ('lists.small', 'lists', 'default', 360.0, 800.0, false),",
+    "  ('lists.small.dark', 'lists', 'default', 360.0, 800.0, true),",
+    "  ('lists.small.empty', 'lists', 'empty', 360.0, 800.0, false),",
+    "  ('lists.small.empty.dark', 'lists', 'empty', 360.0, 800.0, true),",
+  ]);
+  assert.match(dart, /await app\.uhScreen\(screen, state, dark \? ThemeMode\.dark : ThemeMode\.light\)/);
+  assert.match(dart, /File\('\$\{out\.path\}\/unreachable-\$screen\.\$state\.json'\)/);
+  assert.match(dart, /await uhMeasure\(tester, name, out: out\);/);
+  const odd = flutterTest([{ name: "a.b", screen: "it's", state: '$x', width: 360.5, height: 800, scheme: 'light' }], { screens: 's.dart' });
+  assert.match(odd, /\('a\.b', 'it\\'s', '\\\$x', 360\.5, 800\.0, false\),/);
+});
+
+test('the command: --flutter writes the widget test into the app, runs flutter test and diffs what it measured', () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'uh-diff-flutter-')));
+  try {
+    const spec = pantry();
+    spec.theme = { tokens: 'shared/theme/example.tokens.json' };
+    writeFileSync(join(dir, 'spec.json'), JSON.stringify(spec));
+    const app = join(dir, 'app');
+    mkdirSync(app);
+    writeFileSync(join(app, 'pubspec.yaml'), 'name: app\n');
+
+    /* A stand-in for flutter: notes how it was run and writes the measured runs it's given. */
+    const fake = join(dir, 'flutter');
+    const files = join(dir, 'files.json');
+    writeFileSync(join(dir, 'fake.mjs'), `import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+writeFileSync(${JSON.stringify(join(dir, 'called.json'))}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd() }));
+const { status, say, files } = JSON.parse(readFileSync(${JSON.stringify(files)}, 'utf8'));
+for (const [name, body] of Object.entries(files)) writeFileSync(join(process.env.UH_MEASURE_OUT, name), body);
+if (say) console.log(say);
+process.exit(status);
+`);
+    writeFileSync(fake, `#!/bin/sh\nexec ${JSON.stringify(process.execPath)} ${JSON.stringify(join(dir, 'fake.mjs'))} "$@"\n`);
+    chmodSync(fake, 0o755);
+    const measuredFiles = (runs) => Object.fromEntries(runs.flatMap((r) => [
+      [`inspect-${r.name}.json`, JSON.stringify({ viewport: r.viewport, elements: r.elements })],
+      [`anchors-${r.name}.json`, JSON.stringify({ viewport: r.viewport, rem: 16, anchors: r.anchors })],
+    ]));
+    const flutterRuns = (o) => writeFileSync(files, JSON.stringify({ status: 0, ...o }));
+    const cmd = (...a) => spawnSync(process.execPath, [DIFF, '--spec', join(dir, 'spec.json'), '--root', root, '--flutter', app, '--screen', 'lists', '--preset', 'small', ...a],
+      { encoding: 'utf8', env: { ...process.env, FLUTTER: fake } });
+
+    const none = cmd();
+    assert.equal(none.status, 2);
+    assert.match(none.stderr, /no test\/uh_screens\.dart in .*app: it gives each screen in each state/);
+    assert.equal(cmd('--url', 'http://x/').status, 2, '--flutter takes no --url');
+
+    const steps = cmd('--steps');
+    assert.equal(steps.status, 0, steps.stderr);
+    assert.match(steps.stdout, /import '\.\.\/\.\.\/test\/uh_screens\.dart' as app;/);
+    assert.equal(steps.stdout.match(/^ {2}\('lists\./gm).length, 4);
+    assert.ok(!existsSync(join(dir, 'called.json')), '--steps runs nothing');
+
+    mkdirSync(join(app, 'test'));
+    writeFileSync(join(app, 'test', 'uh_screens.dart'), '// the app\'s builder\n');
+    flutterRuns({ files: { ...measuredFiles([listsRun(), listsRun({ scheme: 'dark' })]), 'unreachable-lists.empty.json': JSON.stringify({ screen: 'lists', state: 'empty' }) } });
+    const ok = cmd();
+    assert.equal(ok.status, 0, ok.stderr + ok.stdout);
+    assert.match(ok.stderr, /running flutter test in .*app \(4 runs\)/);
+    assert.deepEqual(JSON.parse(readFileSync(join(dir, 'called.json'), 'utf8')), { args: ['test', join('build', 'uh_check', 'uh_check_test.dart')], cwd: app });
+    assert.match(readFileSync(join(app, 'build', 'uh_check', 'uh_check_test.dart'), 'utf8'), /\('lists\.small\.empty\.dark', 'lists', 'empty'/);
+    assert.equal(readFileSync(join(app, 'build', 'uh_check', 'uh_measure.dart'), 'utf8'), readFileSync(join(here, 'flutter', 'uh_measure.dart'), 'utf8'));
+    assert.match(ok.stdout, /warnings\n {2}unreachable lists · empty: uhScreen gives no widget for it\n/);
+    assert.match(ok.stdout, /matches the spec, 1 warning \(2 runs: 1 screen × 1 presets × 2 schemes\)/);
+
+    const bad = listsRun({ scheme: 'dark' });
+    anchor(bad, 'lists.your-lists.new-list').text = 'Add list';
+    flutterRuns({ files: measuredFiles([listsRun(), bad]) });
+    const keep = join(dir, 'kept');
+    const miss = cmd('--json', '--keep', keep);
+    assert.equal(miss.status, 1, 'a miss fails it, as on the web');
+    const res = JSON.parse(miss.stdout);
+    assert.deepEqual(res.misses.map((m) => [m.kind, m.anchor, m.at.map((a) => a.scheme)]), [['copy', 'lists.your-lists.new-list', ['dark']]]);
+    assert.deepEqual(res.unreachable, []);
+    writeFileSync(join(keep, 'unreachable-lists.empty.json'), JSON.stringify({ screen: 'lists', state: 'empty' }));
+    assert.deepEqual(readUnreachable(keep), [{ screen: 'lists', state: 'empty', why: 'uhScreen gives no widget for it' }]);
+    const again = spawnSync(process.execPath, [DIFF, '--spec', join(dir, 'spec.json'), '--root', root, '--measured', keep], { encoding: 'utf8' });
+    assert.equal(again.status, 1);
+    assert.match(again.stdout, /unreachable lists · empty: uhScreen gives no widget for it/, 'a kept Flutter pass keeps its unreachable states');
+
+    flutterRuns({ status: 1, say: 'test/uh_screens.dart:1: Error: uhScreen isn\'t defined', files: {} });
+    const broken = cmd();
+    assert.equal(broken.status, 2);
+    assert.match(broken.stderr, /couldn't measure the build:\n {2}- flutter test exited 1; the end of its output:\n {4}test\/uh_screens\.dart:1: Error: uhScreen isn't defined/);
+
+    flutterRuns({ files: { 'unreachable-lists.default.json': JSON.stringify({ screen: 'lists', state: 'default' }) } });
+    const nothing = cmd('--screen', 'lists.header');
+    assert.equal(nothing.status, 2);
+    assert.match(nothing.stderr, /uhScreen gives no widget for lists in any state checked/);
+
+    const gone = spawnSync(process.execPath, [DIFF, '--spec', join(dir, 'spec.json'), '--flutter', app], { encoding: 'utf8', env: { ...process.env, FLUTTER: join(dir, 'no-flutter') } });
+    assert.equal(gone.status, 2);
+    assert.match(gone.stderr, /Flutter not found; put flutter on the PATH or set FLUTTER/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

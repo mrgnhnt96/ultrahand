@@ -12,18 +12,23 @@
 //     [--color-tol 1] [--px-tol 2] [--keep <dir>] [--json] [--port 9333] [--chrome <path>]
 //   node diff.mjs --spec … --url … --steps          prints the drive.mjs steps it would run
 //   node diff.mjs --spec … --measured <dir>         diffs a pass kept with --keep, without a browser
+//   node diff.mjs --spec … --flutter <app> [--screens test/uh_screens.dart]
+//     checks a Flutter app instead: writes a widget test that pumps each screen and state from the
+//     app's uhScreen builder at the presets, light and dark, runs flutter test ($FLUTTER or
+//     flutter) and diffs what it measured. --steps prints the widget test without running it.
 //
 // Exit: 0 when the build matches the spec, 1 on any miss, 2 when it couldn't check.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { buildIndex } from '../theme/tokens.mjs';
 import { DEFAULT_SIZE_CLASSES, parseInspectName, tokenTable } from './spec.mjs';
 
 const DRIVE = fileURLToPath(new URL('../input/drive.mjs', import.meta.url));
+const UH_MEASURE = fileURLToPath(new URL('./flutter/uh_measure.dart', import.meta.url));
 export const TOL = { color: 1, px: 2, font: 0.5, columns: 4 };
 const KINDS = ['missing', 'order', 'copy', 'token', 'layout'];
 
@@ -102,17 +107,19 @@ export const runName = (r) => [r.screen, r.preset, r.state === 'default' ? null 
 
 /**
  * The runs to measure: each screen in scope, in each of its states, at one preset per width
- * class, in each scheme. Returns { runs, unreachable }.
+ * class, in each scheme. `reach(screen, state, single)` says where each is ({ url, steps }, or
+ * null when unreachable); by default the --url template and --routes. Returns { runs, unreachable }.
  */
-export function plan({ spec, url = null, routes = {}, only = [], presets = null, schemes = ['light', 'dark'] }) {
+export function plan({ spec, url = null, routes = {}, only = [], presets = null, schemes = ['light', 'dark'], reach = null }) {
   const ps = pickPresets(spec, presets);
   const screens = spec.screens.filter((s) => touches(only, s.anchor));
   if (!screens.length) throw new Error(`--screen ${only.join(',')}: the spec's screens are ${spec.screens.map((s) => s.id).join(', ')}`);
   const single = screens.length === 1;
+  const where = reach || ((screen, state) => locate({ url, routes, screen, state, single }));
   const runs = [], unreachable = [];
   for (const s of screens) {
     for (const state of statesOf(s, only)) {
-      const at = locate({ url, routes, screen: s.id, state, single });
+      const at = where(s.id, state, single);
       if (!at) { unreachable.push({ screen: s.id, state }); continue; }
       for (const p of ps) {
         for (const scheme of schemes) {
@@ -216,6 +223,106 @@ export function readMeasured(dir) {
     const a = existsSync(anchorsFile) ? JSON.parse(readFileSync(anchorsFile, 'utf8')) : null;
     return { ...at, name, elements: inspect.elements || [], viewport: a?.viewport || inspect.viewport, rem: a?.rem || 16, anchors: a?.anchors || null };
   }).filter(Boolean);
+}
+
+/* ---------- Measuring a Flutter app ---------- */
+
+/* Where the widget test goes in the app, beside a copy of uh_measure.dart. build/ is in a
+   Flutter app's .gitignore, and inside the package, so the test resolves the app's packages. */
+export const FLUTTER_DIR = join('build', 'uh_check');
+export const FLUTTER_TEST = 'uh_check_test.dart';
+export const SCREENS = join('test', 'uh_screens.dart');
+
+const dartStr = (s) => `'${String(s).replace(/[\\'$]/g, '\\$&').replace(/\n/g, '\\n')}'`;
+const dartNum = (n) => (Number.isInteger(n) ? `${n}.0` : String(n));
+
+/**
+ * The widget test for the runs. For each it asks the app's uhScreen(screen, state, themeMode)
+ * for the widget; null means the app can't show that state, written as
+ * unreachable-<screen>.<state>.json. Otherwise it pumps the widget at the preset's size with
+ * the platform brightness set, lets it settle and measures it with uhMeasure. `screens` is the
+ * import path of the app's builder file from the test.
+ */
+export function flutterTest(runs, { screens, title = '' }) {
+  const rows = runs.map((r) => `  (${[r.name, r.screen, r.state].map(dartStr).join(', ')}, ${dartNum(r.width)}, ${dartNum(r.height)}, ${r.scheme === 'dark'}),`);
+  return `// Written by ultrahand's diff.mjs --flutter${title ? ` for ${title.replace(/\n/g, ' ')}` : ''}; it rewrites this file on each check.
+// Each run asks the app's uhScreen for a screen in a state, pumps it at a preset in light or
+// dark and measures it with uhMeasure into $UH_MEASURE_OUT.
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'uh_measure.dart';
+import ${dartStr(screens)} as app;
+
+const _runs = <(String, String, String, double, double, bool)>[
+${rows.join('\n')}
+];
+
+Future<void> _settle(WidgetTester tester) async {
+  try {
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 10));
+  } on FlutterError {
+    // Something keeps animating: it is measured as it is.
+  }
+}
+
+void main() {
+  final out = Directory(Platform.environment['UH_MEASURE_OUT'] ?? 'build/uh_measure');
+  for (final (name, screen, state, width, height, dark) in _runs) {
+    testWidgets(name, (tester) async {
+      final Widget? widget = await app.uhScreen(screen, state, dark ? ThemeMode.dark : ThemeMode.light);
+      if (widget == null) {
+        out.createSync(recursive: true);
+        File('\${out.path}/unreachable-$screen.$state.json').writeAsStringSync(jsonEncode({'screen': screen, 'state': state}));
+        return;
+      }
+      tester.view.physicalSize = Size(width, height);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      tester.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+      await tester.pumpWidget(widget);
+      await _settle(tester);
+      await uhMeasure(tester, name, out: out);
+    });
+  }
+}
+`;
+}
+
+/* The import path of the app's builder file from the generated test. */
+const importFrom = (app, screens) => relative(join(app, FLUTTER_DIR), resolve(app, screens)).split(sep).join('/');
+
+/* Writes the widget test into the app, runs it with flutter test and leaves the measured runs
+   in `dir`. Returns the problems that kept it from measuring. */
+export function measureFlutter(runs, { app, dir, screens = SCREENS, flutter = process.env.FLUTTER || 'flutter', title }) {
+  const testDir = join(app, FLUTTER_DIR);
+  mkdirSync(testDir, { recursive: true });
+  mkdirSync(dir, { recursive: true });
+  copyFileSync(UH_MEASURE, join(testDir, 'uh_measure.dart'));
+  writeFileSync(join(testDir, FLUTTER_TEST), flutterTest(runs, { screens: importFrom(app, screens), title }));
+  const p = spawnSync(flutter, ['test', join(FLUTTER_DIR, FLUTTER_TEST)], {
+    cwd: app, encoding: 'utf8', maxBuffer: 256 << 20, timeout: Math.max(10 * 60_000, runs.length * 30_000),
+    env: { ...process.env, UH_MEASURE_OUT: dir },
+  });
+  if (p.error) return [`${flutter} test: ${p.error.code === 'ENOENT' ? 'Flutter not found; put flutter on the PATH or set FLUTTER' : p.error.message}`];
+  if (p.status !== 0) {
+    const out = `${p.stdout || ''}${p.stderr || ''}`.trimEnd().split('\n').slice(-40).join('\n    ');
+    return [`flutter test exited ${p.status}${p.signal ? ` (${p.signal})` : ''}; the end of its output:\n    ${out}`];
+  }
+  return [];
+}
+
+/* The screens and states the app's uhScreen had no widget for, from a Flutter pass. */
+export function readUnreachable(dir) {
+  return readdirSync(dir).filter((f) => /^unreachable-.+\.json$/.test(f))
+    .map((f) => JSON.parse(readFileSync(join(dir, f), 'utf8')))
+    .map(({ screen, state }) => ({ screen, state, why: 'uhScreen gives no widget for it' }))
+    .sort((a, b) => `${a.screen}.${a.state}`.localeCompare(`${b.screen}.${b.state}`));
 }
 
 /* ---------- Comparing ---------- */
@@ -542,7 +649,7 @@ export function report(r, { unreachable = [], checked = '' } = {}) {
     lines.push('accepted');
     for (const m of r.accepted) lines.push(`  ${m.kind.padEnd(8)} ${m.anchor}${m.what ? ` ${m.what}` : ''}: ${m.why || 'accepted'}${m.approved ? ` (${m.approved})` : ''}`);
   }
-  const warns = [...unreachable.map((u) => `unreachable ${u.screen} · ${u.state}: no route; give --routes "${u.state === 'default' ? u.screen : `${u.screen}.${u.state}`}" or {state} in --url`),
+  const warns = [...unreachable.map((u) => `unreachable ${u.screen} · ${u.state}: ${u.why || `no route; give --routes "${u.state === 'default' ? u.screen : `${u.screen}.${u.state}`}" or {state} in --url`}`),
     ...r.warnings.map((w) => w.text + (w.at.length ? `  [${where(w.at)}]` : ''))];
   if (warns.length) {
     lines.push('warnings');
@@ -561,7 +668,7 @@ export function report(r, { unreachable = [], checked = '' } = {}) {
 function args(argv) {
   const o = { flags: new Set() };
   const valued = ['spec', 'url', 'routes', 'screen', 'preset', 'scheme', 'attr', 'accepted', 'tokens', 'root', 'wait',
-    'color-tol', 'px-tol', 'keep', 'measured', 'port', 'chrome'];
+    'color-tol', 'px-tol', 'keep', 'measured', 'port', 'chrome', 'flutter', 'screens'];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     const k = a.replace(/^--/, '');
@@ -586,10 +693,11 @@ const usage = () => {
 
 export function main(argv = process.argv.slice(2)) {
   const o = args(argv);
-  if (o.flags.has('help') || !o.spec || (!o.url && !o.routes && !o.measured)) {
+  if (o.flags.has('help') || !o.spec || (!o.url && !o.routes && !o.measured && !o.flutter)) {
     console.log(usage());
     return o.flags.has('help') ? 0 : 2;
   }
+  if (o.flutter && (o.url || o.routes)) throw new Error('--flutter checks an app by its uhScreen builder; leave out --url and --routes');
   const spec = readJson(o.spec, 'spec');
   if (spec.spec !== 1) throw new Error(`${o.spec}: spec version ${spec.spec}; this check reads version 1`);
   const attr = o.attr || 'data-uh';
@@ -598,9 +706,23 @@ export function main(argv = process.argv.slice(2)) {
   const schemes = o.scheme ? [o.scheme] : ['light', 'dark'];
   if (!schemes.every((s) => s === 'light' || s === 'dark')) throw new Error('--scheme is light or dark');
   const routes = o.routes ? readJson(o.routes, 'routes') : {};
-  const { runs, unreachable: noRoute } = plan({ spec, url: o.url || null, routes, only, presets: list(o.preset), schemes });
+  /* A Flutter app reaches every state through its builder, which says itself what it can't show. */
+  const reach = o.flutter ? () => ({ url: null, steps: [] }) : null;
+  const { runs, unreachable: noRoute } = plan({ spec, url: o.url || null, routes, only, presets: list(o.preset), schemes, reach });
   /* A kept pass says itself what was measured. */
-  const unreachable = o.measured ? [] : noRoute;
+  let unreachable = o.measured ? [] : noRoute;
+  const app = o.flutter ? resolve(o.flutter) : null;
+  const screensFile = o.screens || SCREENS;
+  if (app && !o.measured) {
+    if (!existsSync(join(app, 'pubspec.yaml'))) throw new Error(`--flutter ${o.flutter}: no pubspec.yaml there; give the Flutter app's folder`);
+    if (!o.flags.has('steps') && !existsSync(resolve(app, screensFile))) {
+      throw new Error(`no ${screensFile} in ${o.flutter}: it gives each screen in each state, see "Check a Flutter app" in shared/handoff/README.md (--screens names another file)`);
+    }
+  }
+  if (o.flags.has('steps') && app) {
+    process.stdout.write(flutterTest(runs, { screens: importFrom(app, screensFile), title: spec.title }));
+    return 0;
+  }
   if (o.flags.has('steps')) {
     process.stdout.write(JSON.stringify(driveSteps(runs, { attr, wait: Number(o.wait ?? 250) }).steps, null, 1) + '\n');
     for (const u of unreachable) console.warn(`diff: warning: ${u.screen} in ${u.state} has no route; not checked`);
@@ -616,22 +738,32 @@ export function main(argv = process.argv.slice(2)) {
   const accepted = existsSync(acceptedFile) ? readJson(acceptedFile, 'accepted departures') : [];
 
   let measured;
-  if (o.measured) measured = readMeasured(o.measured).filter((r) => runs.some((x) => x.name === r.name) || (!o.url && !o.routes && touches(only, r.screen)));
-  else {
+  if (o.measured) {
+    measured = readMeasured(o.measured).filter((r) => runs.some((x) => x.name === r.name) || (!o.url && !o.routes && touches(only, r.screen)));
+    const inPlan = plan({ spec, only, presets: list(o.preset), schemes, reach: () => ({ url: null, steps: [] }) }).runs;
+    unreachable = readUnreachable(o.measured).filter((u) => inPlan.some((x) => x.screen === u.screen && x.state === u.state));
+  } else {
     if (!runs.length) throw new Error('no screen has a route: give --url with {screen}, or --routes');
     const dir = o.keep ? resolve(o.keep) : mkdtempSync(join(tmpdir(), 'uh-diff-'));
     try {
-      const problems = measure(runs, { dir, attr, wait: Number(o.wait ?? 250), port: o.port, chrome: o.chrome });
+      if (app) console.error(`diff: running flutter test in ${o.flutter} (${runs.length} run${runs.length === 1 ? '' : 's'})…`);
+      const problems = app
+        ? measureFlutter(runs, { app, dir, screens: screensFile, title: spec.title })
+        : measure(runs, { dir, attr, wait: Number(o.wait ?? 250), port: o.port, chrome: o.chrome });
       if (problems.length) {
         console.error(`diff: couldn't measure the build:\n${uniq(problems).map((p) => `  - ${p}`).join('\n')}`);
         return 2;
       }
       measured = readMeasured(dir);
+      if (app) unreachable = readUnreachable(dir);
     } finally {
       if (!o.keep) rmSync(dir, { recursive: true, force: true });
     }
   }
-  if (!measured.length) throw new Error(o.measured ? `no inspect-<screen>.<preset>….json in ${o.measured}` : 'nothing was measured');
+  if (!measured.length) {
+    throw new Error(o.measured ? `no inspect-<screen>.<preset>….json in ${o.measured}`
+      : unreachable.length ? `uhScreen gives no widget for ${uniq(unreachable.map((u) => u.screen)).join(', ')} in any state checked` : 'nothing was measured');
+  }
   const tol = { ...TOL, ...(o['color-tol'] ? { color: Number(o['color-tol']) } : {}), ...(o['px-tol'] ? { px: Number(o['px-tol']) } : {}) };
   const r = diff({ spec, runs: measured, theme, accepted, only, attr, tol });
   const screens = uniq(measured.map((x) => x.screen)).length;
