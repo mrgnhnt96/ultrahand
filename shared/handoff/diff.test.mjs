@@ -10,7 +10,7 @@ import { buildIndex } from '../theme/tokens.mjs';
 import { generate, readPresets } from './spec.mjs';
 import {
   plan, driveSteps, diff, report, readMeasured, statesOf, pickPresets, locate, toHref, runName,
-  placeOf, columnsOf, layoutAt, patternRe, nearColor, where,
+  placeOf, columnsOf, layoutAt, patternRe, nearColor, where, familyName,
 } from './diff.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -168,6 +168,40 @@ test('token: text colour, background and type against the token in the run\'s sc
   spec.screens[0].sections[0].members[0].tokens.color = 'semantic.color.nope';
   assert.deepEqual(diff({ spec, runs: [listsRun()], theme }).warnings.map((w) => w.text),
     ['token semantic.color.nope isn\'t an opaque colour in the token file; not checked']);
+});
+
+test('token: family and line height are checked when the measured element has them', () => {
+  const spec = pantry();
+  const withType = (more) => edit(listsRun(), (r) => Object.assign(r.elements.find((e) => e.uh === 'lists.your-lists.new-list'), more));
+  const types = (run) => misses(diff({ spec, runs: [run], theme })).filter((m) => m.startsWith('token'));
+
+  assert.deepEqual(types(withType({ family: 'packages/pantry/Inter Tight', lineHeight: 20 })), [],
+    'match: 20px is within 0.5px of 20.02px, and a Flutter package prefix and case don\'t count');
+  assert.deepEqual(types(withType({ family: '"inter tight", sans-serif', lineHeight: 20.3 })), [], 'match: a CSS font stack by its first name');
+
+  assert.deepEqual(types(withType({ family: 'Roboto', lineHeight: 20 })), [
+    'token lists.your-lists.new-list type: semantic.type.label 14px/500, line 20.02px, Inter Tight → 14px/500, line 20px, Roboto',
+  ]);
+  assert.deepEqual(types(withType({ family: 'Inter Tight', lineHeight: 24 })), [
+    'token lists.your-lists.new-list type: semantic.type.label 14px/500, line 20.02px, Inter Tight → 14px/500, line 24px, Inter Tight',
+  ]);
+  assert.deepEqual(types(withType({ lineHeight: 24 })), [
+    'token lists.your-lists.new-list type: semantic.type.label 14px/500, line 20.02px → 14px/500, line 24px',
+  ], 'only what was measured is compared and shown');
+
+  for (const absent of [{}, { family: null, lineHeight: null }, { family: '', lineHeight: 0 }]) {
+    assert.deepEqual(types(withType(absent)), [], `absent (${JSON.stringify(absent)}): skipped silently`);
+    assert.deepEqual(diff({ spec, runs: [withType(absent)], theme }).warnings, []);
+  }
+  assert.deepEqual(types(withType({ font: '16/500' })), ['token lists.your-lists.new-list type: semantic.type.label 14px/500 → 16px/500'],
+    'without them, the report reads as before');
+});
+
+test('familyName: first name of a stack, unquoted, without a package prefix, any case', () => {
+  assert.equal(familyName('Inter Tight'), 'inter tight');
+  assert.equal(familyName("'Inter  Tight', system-ui"), 'inter tight');
+  assert.equal(familyName('packages/pantry_ui/Fraunces'), 'fraunces');
+  assert.equal(familyName(null), '');
 });
 
 test('layout per size class: place, sticky, show, columns, maxWidth, states', () => {

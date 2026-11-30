@@ -472,8 +472,10 @@ It exits 0 when the build matches, 1 on any miss and 2 when it couldn't check. `
 `unreachable` are warnings and don't fail it.
 
 Tolerances: a colour matches its token within 1 per channel at 8 bits (`--color-tol`); a
-type size within 0.5px, with the weight equal. Line height and font family aren't checked
-yet, because the inspect pass doesn't report them. `place` and `maxWidth` allow 2px
+type size within 0.5px, with the weight equal. Line height (within 0.5px) and font family
+(its first name, ignoring case and a Flutter `packages/<name>/` prefix) are checked when the
+measured element has `lineHeight` and `family`, as Flutter measurements do; the web inspect
+pass doesn't report them yet, so there they're skipped. `place` and `maxWidth` allow 2px
 (`--px-tol`), and list rows whose left edges are within 4px count as one column. `border`,
 `icon` and `radius` tokens aren't measured. Fixed copy is compared after collapsing white
 space; a field's or toggle's label only has to appear in its text or accessible name.
