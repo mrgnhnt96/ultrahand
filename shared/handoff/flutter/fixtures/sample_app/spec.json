@@ -1,0 +1,62 @@
+{
+  "spec": 1,
+  "title": "Pantry sample",
+  "platform": "mobile",
+  "theme": null,
+  "locale": "en",
+  "presets": [
+    { "id": "small", "width": 360, "height": 800 },
+    { "id": "small-landscape", "width": 800, "height": 360 },
+    { "id": "large-landscape", "width": 932, "height": 430 }
+  ],
+  "states": [{ "id": "default" }],
+  "screens": [
+    {
+      "id": "lists",
+      "anchor": "lists",
+      "title": "Lists",
+      "sections": [
+        {
+          "id": "header", "anchor": "lists.header", "name": "Header", "role": "chrome", "place": "top",
+          "tokens": { "background": "semantic.color.surface" },
+          "layout": { "compact": { "sticky": true }, "height-compact": { "sticky": false } },
+          "members": [
+            { "id": "lists", "anchor": "lists.header.lists", "kind": "title", "text": "Lists", "copy": "fixed",
+              "tokens": { "color": "semantic.color.on-surface", "type": "semantic.type.title" } }
+          ]
+        },
+        {
+          "id": "tabs", "anchor": "lists.tabs", "name": "Tabs", "role": "chrome", "place": "bottom",
+          "layout": { "compact": { "sticky": true }, "medium": { "place": "side" } },
+          "members": [
+            { "id": "nav", "anchor": "lists.tabs.nav", "kind": "nav", "copy": "fixed",
+              "items": [
+                { "text": "Lists", "anchor": "lists.tabs.nav.lists" },
+                { "text": "Settings", "anchor": "lists.tabs.nav.settings" }
+              ] }
+          ]
+        },
+        {
+          "id": "search", "anchor": "lists.search", "name": "Search", "role": "content", "pane": "primary",
+          "members": [
+            { "id": "find", "anchor": "lists.search.find", "kind": "field", "label": "Search lists",
+              "placeholder": "Find a list", "copy": "fixed" }
+          ]
+        },
+        {
+          "id": "your-lists", "anchor": "lists.your-lists", "name": "Your lists", "role": "content", "pane": "primary",
+          "layout": { "expanded": { "maxWidth": "60rem" } },
+          "members": [
+            { "id": "list", "anchor": "lists.your-lists.list", "kind": "list", "copy": "sample",
+              "pattern": "List {n} {count} items",
+              "items": [{ "text": "List 1", "meta": "2 items", "anchor": "lists.your-lists.list.row" }],
+              "tokens": { "color": "semantic.color.on-surface", "type": "semantic.type.body" } },
+            { "id": "new-list", "anchor": "lists.your-lists.new-list", "kind": "button", "text": "New list", "copy": "fixed",
+              "tokens": { "color": "component.button.primary-fg", "background": "component.button.primary-bg",
+                "type": "semantic.type.label" } }
+          ]
+        }
+      ]
+    }
+  ]
+}
