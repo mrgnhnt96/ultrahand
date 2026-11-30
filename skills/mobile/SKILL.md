@@ -289,3 +289,12 @@ explored or reviewed, and say so in one line.
    screenshot pair per screen at the `shots` presets (tier 2), and run one full review of
    the flow at the end (tier 3). No full-screen screenshots to check each section. When
    you build it yourself, follow the brief the same way.
+5. **Run tier 1 with the check command** after each section, from the project root, scoped
+   to that section's anchor (the brief's "Run tier 1"; `<ultrahand>` there is
+   `${CLAUDE_PLUGIN_ROOT}`). Web: `node "${CLAUDE_PLUGIN_ROOT}/shared/handoff/diff.mjs"
+   --spec design/<flow>/spec.json --url '<url with {screen} and {state}>' --screen <section
+   anchor>`. Flutter: anchors are `Semantics(identifier: '<anchor>')`, each screen's states
+   come from `uhScreen(screen, state, themeMode)` in `test/uh_screens.dart` (null when the
+   app can't show one), and the check is `node "${CLAUDE_PLUGIN_ROOT}/shared/handoff/diff.mjs"
+   --spec design/<flow>/spec.json --flutter . --screen <section anchor>`, with no device,
+   emulator or web build. Fix every miss before the next section.
