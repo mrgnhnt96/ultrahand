@@ -293,3 +293,24 @@ test('every documented composition audit run passes --out, which its screenshot 
   }
   assert.ok(runs >= docs.length, 'each doc shows the audit run');
 });
+
+test('the composition audit counts typefaces and accent hues on the visible screen only', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'uh-audit-'));
+  const audit = fileURLToPath(new URL('../composition/audit.mjs', import.meta.url));
+  // Two blues (one in oklch) fall in one hue; near-black slate text and a pale blue wash
+  // are neutral; the hidden screen's green and monospace don't count.
+  writeFileSync(join(dir, 'page.html'), `<!doctype html><body style="font-family: Georgia; color: #0f172a">
+    <section data-screen="home"><h1 style="font-family: Courier New; background: #eff6ff">Home</h1>
+      <p style="color: oklch(0.55 0.22 263)">Note</p>
+      <a href="#" style="color: #2563eb">Link</a>
+      <button style="background: #1d4ed8; color: #fff; font-family: Georgia">Go</button>
+      <button style="background: #e11d48; color: #fff; font-family: Georgia">Buy</button></section>
+    <section data-screen="other" style="display: none; font-family: monospace; color: #16a34a">Other</section>`);
+  const run = spawnSync(process.execPath, [DRIVE, 'run', join(dir, 'page.html'), audit, '--out', dir, '--port', '9389'],
+    { encoding: 'utf8', timeout: 60_000 });
+  if (/Chrome not found/.test(run.stderr)) return t.skip('no Chrome');
+  assert.equal(run.status, 0, run.stderr + run.stdout);
+  const line = run.stdout.trim().split('\n').map((l) => JSON.parse(l)).find((l) => l.screen);
+  assert.deepEqual(line.screen.fonts.sort(), ['Courier New', 'Georgia']);
+  assert.deepEqual(line.screen.accentHues.map((h) => [Math.round(h.hue / 10) * 10, h.count]), [[220, 3], [350, 1]]);
+});

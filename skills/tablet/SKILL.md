@@ -202,6 +202,12 @@ and `drive.mjs close`; `--out` is required, as the audit saves a blurred screens
 - [ ] Only theme values: no raw colours, no spacing off the 8-point scale, no type sizes
       outside the scale, and inventory components reused rather than rebuilt
       ([shared/theme/rules.md](../../shared/theme/rules.md) NN-1, NN-2, NN-6, EV-4).
+- [ ] Not the stock template: go through the list in SCR-7
+      ([shared/composition/principles.md](../../shared/composition/principles.md)) and the
+      theme's banned list, with the audit's `screen` line for typefaces and accent hues.
+      Change each match, or keep it and give the reason when you present; once the owner
+      agrees, record it as a lesson so reviews stop flagging it. Platform patterns such as
+      a sidebar, split view or popovers don't count.
 
 **Components and platform:**
 

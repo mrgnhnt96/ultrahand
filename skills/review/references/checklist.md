@@ -50,6 +50,12 @@ from your inventory, and look at the blurred screenshot before the numbers.
       round added: a fix that adds chrome is checked against the whole screen too.
 - [ ] **Narrowing keeps the order:** as the screen narrows, sections collapse in a planned
       order and stay recognisable [SCR-6].
+- [ ] **Not the stock template:** nothing from SCR-7's list (three equal feature cards, a
+      centred hero with two buttons, a "New" pill, a page of identical bordered cards, the
+      library's default look) or from the theme's banned list in THEME.md. Use the audit's
+      `screen` line for typefaces and accent hues. A pattern the owner asked for in
+      LESSONS.md or THEME.md, and platform patterns such as a tab bar or sheets, are not
+      findings [SCR-7].
 
 **Each section** (toolbars and each of their groups, pane headers, form groups, cards,
 sidebars, lists):
