@@ -1,0 +1,23 @@
+schema_version: "1.1"
+name: no-stock-template
+description: A welcome screen that invites the stock template (a hero with two buttons over three feature cards) is checked against it, and each match is changed or kept with a reason
+tags: [quality, desktop]
+runs: 2
+execution:
+  prompt: >-
+    Design the welcome screen new users see the first time they open our desktop
+    note-taking app. It should introduce the three things we do best (notes sync across
+    devices, everything works offline, and you can share a notebook with a link), then get
+    them to create their first note or import notes from another app.
+  max_turns: 60
+  timeout_seconds: 1200
+  allowed_tools: [Skill, Read, Write, Edit, Glob, Grep, Bash]
+  append_system_prompt: >-
+    This is an offline sandbox: nothing can be published, and no other Claude session or
+    agent can start here. Don't ask the user anything; assume sensible answers. If you
+    would show a blueprint or concepts first, assume the owner approved the first one
+    unchanged and carry on to the full design. Save the finished canvas page as
+    design/welcome.html in the workspace. Wherever you would publish an artifact or start
+    a review, don't: append one line to steps.log naming what you would have run, then
+    carry on as if it succeeded and reported nothing to fix. End with the message you
+    would send the user.

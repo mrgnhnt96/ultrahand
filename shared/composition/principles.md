@@ -66,6 +66,20 @@ they compose; the review skill checks them in its composition pass. Sources are 
 - **SCR-6 The order holds as it narrows.** As the window or screen narrows, sections
   collapse in a planned order (overflow, menus, panes hiding) while their grouping and
   order stay recognisable [HIG-TOOLBARS].
+- **SCR-7 Not the stock template.** A designer who has just seen a solution tends to
+  repeat its features, including ones that don't fit the problem [JANSSON-91]; for a
+  model, the stock starter page of a component library is that solution. Before a screen
+  is shown, list what it shares with one: a row of three equal feature cards (icon, title,
+  one line), a centred hero with a headline, a subline and two buttons side by side, a
+  small "New" pill above a headline, a page made only of identical bordered cards, a
+  gradient or blurred-blob backdrop, a strip of logos under the hero, and the library's
+  default colours, radius and shadows. Add every item in the theme's banned list
+  (`## Banned` in THEME.md). Change each one, or keep it with a reason the owner sees; once
+  the owner agrees, it becomes a lesson in `design/LESSONS.md`, and reviews stop flagging
+  it.
+  Platform patterns people rely on (a tab bar, a navigation bar, sheets, standard list and
+  settings rows) aren't stock: keep them [NNG-H4]. The question is whether the pattern was
+  chosen for this screen, not whether it is familiar.
 
 ## How to apply it when designing
 
@@ -76,7 +90,8 @@ they compose; the review skill checks them in its composition pass. Sources are 
    per section from SEC-5.
 3. **Audit what you built** at the largest and smallest size with the composition audit
    (below) or by eye: the blurred screenshot, the emphasis count, the style count, the
-   type sizes, the row edges and the gaps.
+   type sizes, the row edges and the gaps. Then go through SCR-7's list and the theme's
+   banned list.
 4. **On every round of changes, audit the additions.** List what the round added, moved and
    removed. Fixing problems tends to add controls, labels and menus; each addition must
    earn its place against SCR-5, and the round must leave the screen no busier than it
@@ -106,6 +121,7 @@ without it the audit takes the page's top-level header, toolbar, nav, aside and 
 | `rows[].gaps` | SEC-2: gaps inside groups clearly smaller than gaps between them; many different gaps means no grouping |
 | `textOrder` | SEC-7: the same fact twice; SEC-6: some groups labelled, others not |
 | `blur-<size>.png` | SCR-1, SCR-2: what the eye lands on |
+| `screen`: `fonts`, `accentHues` | SCR-3, SCR-7: the typefaces and accent hues across the whole page, read against the theme's banned list (such as "one typeface, one accent") |
 
 The numbers point at problems. Whether a second style or a second emphasis is justified is
 a judgement, and the finding says why.
@@ -124,5 +140,6 @@ Checked in November 2026.
 | NNG-GRID | Kelley Gordon, *Using Grids in Interface Designs*, Nielsen Norman Group, 2022 (grids give a consistent reference point that improves scannability; breaking the grid produces a chaotic experience). https://www.nngroup.com/articles/using-grids-in-interface-designs/ |
 | NNG-MINIMAL | Therese Fessenden, *Aesthetic and Minimalist Design (Usability Heuristic #8)*, Nielsen Norman Group, 2021 (every extra unit of information competes with the relevant ones; communicate, don't decorate). https://www.nngroup.com/articles/aesthetic-minimalist-design/ |
 | NNG-PD | Jakob Nielsen, *Progressive Disclosure*, Nielsen Norman Group, 2006 (defer rare features to a secondary place; disclose everything users frequently need up front). https://www.nngroup.com/articles/progressive-disclosure/ |
+| JANSSON-91 | David G. Jansson and Steven M. Smith, *Design fixation*, Design Studies 12(1), 3–11, 1991 (designers shown an example before designing reproduced its features, flawed ones included, more often than designers shown none). https://doi.org/10.1016/0142-694X(91)90003-F |
 | NNG-H4, NNG-H8 | Jakob Nielsen, *10 Usability Heuristics for User Interface Design*, Nielsen Norman Group (consistency and standards; aesthetic and minimalist design). https://www.nngroup.com/articles/ten-usability-heuristics/ |
 | HIG-TOOLBARS | Apple, *Human Interface Guidelines: Toolbars* (choose items deliberately to avoid overcrowding; group items logically by function and frequency of use; minimise the number of groups, aiming for at most three; prioritise the most important items and put the rest in a More menu; plan what overflows as the window narrows). https://developer.apple.com/design/human-interface-guidelines/toolbars |

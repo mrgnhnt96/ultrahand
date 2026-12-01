@@ -94,6 +94,8 @@ The theme's personality, as THEME.md records it, holds across the target.
       otherwise.
 - [ ] New work extends the personality rather than adding a second one (a playful
       illustration style in a calm, editorial product).
+- [ ] Nothing in THEME.md's banned list appears in the target, unless THEME.md or a
+      lesson in `design/LESSONS.md` allows it there.
 - [ ] If the owner says the product feels generic, compare it with the default look in
       rules.md and name the axes to move. That's a proposed theme change on an `open`
       axis, never a new theme.

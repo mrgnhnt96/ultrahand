@@ -101,6 +101,12 @@ Three adjectives, and where the theme sits on each axis in rules.md
 | Display type | Fraunces | locked | editorial voice |
 | Corner style | soft: 4 controls, 8 containers | open | revisit after the card redesign |
 
+## Banned
+- A third typeface (Fraunces for display, the system font for body)
+- A second accent hue besides clay
+- Rows of three equal feature cards
+- A centred hero with two buttons side by side
+
 ## Components
 | Component | Variants | Tokens | Defined in |
 | --- | --- | --- | --- |
@@ -110,6 +116,13 @@ Three adjectives, and where the theme sits on each axis in rules.md
 - 1.2.0 (2026-11-02): added `semantic.color.warning` for sync conflicts (needed by the
   sync banner and the conflict dialog).
 ```
+
+**Banned** lists what this product's screens never use: what the chosen direction moved
+away from in the default look (rules.md), and anything the owner rules out. Keep it to a
+few lines, each one a thing someone could spot on a screen. The design skills and both
+reviews check every screen against it, with stock-template patterns (SCR-7 in
+`shared/composition/principles.md`); the composition audit's `screen` line counts
+typefaces and accent hues for the limits.
 
 **Status** is `locked` (changes only when the owner asks, and that's a major version) or
 `open` (the theme skill may refine it). Non-negotiables from rules.md aren't listed:

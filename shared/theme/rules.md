@@ -88,7 +88,9 @@ allowed is skipping the choice and taking the defaults.
 land on the generic stack: a mid blue primary, Inter or the system font for everything, an
 8 px radius everywhere, a cool grey page and soft drop shadows. It's not wrong, it's
 unchosen. When proposing a new theme, offer **three directions** that differ on at least
-three axes, each with a one-line rationale, and let the owner pick or mix.
+three axes, each with a one-line rationale, and let the owner pick or mix. Record what
+the chosen direction rules out as the theme's banned list (README.md), so every screen is
+checked against it.
 
 ## Evolving a theme
 

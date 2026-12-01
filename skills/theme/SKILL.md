@@ -76,7 +76,11 @@ Then write the files (step 5).
    axes, each with a one-line reason tied to the adjectives. Steer clear of the default
    look rules.md describes unless the owner wants it. Show them side by side (step 6), and
    let the owner pick one or mix them.
-3. **Build it.**
+3. **Banned list.** Once a direction is chosen, write 3–6 things its screens never use,
+   for THEME.md's `## Banned`: a typeface limit, an accent limit, and the default-look
+   or stock-template patterns this direction moved away from, plus anything the owner
+   rules out. Show it with the direction and let the owner edit it.
+4. **Build it.**
    - **Palette:** for each key colour (primary, neutral, plus error and any accent), a
      tonal scale of about 10–13 steps from dark to light [M3-HCT] [M3-COMPOSE], so every
      role can find a step that meets contrast in both schemes.
@@ -110,6 +114,8 @@ warmer", or a design skill or `theme-review` proposing additions:
 - A broad change ("warmer", "more playful") moves an `open` creative axis: shift the
   primitives, keep every semantic name, and re-run the contrast check. Names stay true
   through a rebrand (NN-11).
+- When the owner rules something out for every screen ("no gradients", "never more than
+  one accent"), add it to THEME.md's `## Banned`, as a minor version.
 - Retire with `$deprecated` naming the replacement; remove in a later version (EV-6).
 - Bump the version and add a changelog line saying what changed and which screens needed
   it (EV-5).
