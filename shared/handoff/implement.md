@@ -35,8 +35,12 @@ OrdinalSortKey(…))` in spec order. Don't replace a `Key` that is already there
 ## 2. Build section by section
 
 1. **Parts first.** Each member names its `component` and `variant`. Map each one to the
-   project's own component. A member with `"part": "new"` needs a component that doesn't
-   exist yet: build it, with its states, before any screen uses it.
+   project's own component. When that component comes from a library (shadcn/ui, Material,
+   Cupertino), keep its behaviour and accessibility, and re-skin it with the theme's
+   tokens: its colours, radius, shadow, type and spacing come from the spec, never the
+   library's defaults. Don't rebuild a library component just to change how it looks. A
+   member with `"part": "new"` needs a component that doesn't exist yet: build it, with
+   its states, before any screen uses it.
 2. **Then the shell.** The screens and their routes, the chrome sections (bars, tabs,
    rails) and the panes, with their `layout` at every size class.
 3. **Then the content sections, in spec order,** primary pane before secondary. For each
