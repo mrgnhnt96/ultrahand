@@ -56,7 +56,7 @@ body {
   margin: 0;
   display: grid;
   grid-template-rows: auto auto 1fr;
-  /* minmax(0, …) keeps a wide concept bar from widening the page, which pushed the frame off-centre. */
+  /* minmax(0, …) keeps a long error from widening the page, which pushed the frame off-centre. */
   grid-template-columns: minmax(0, 1fr);
   background: var(--bg);
   color: var(--ink);
@@ -94,7 +94,7 @@ kbd {
   font: 500 11px/1 var(--font-mono); white-space: nowrap;
 }
 
-/* Shared button look (the comment box, the Notes panel, the concept bar, the banner). */
+/* Shared button look (the comment box, the Notes panel, the banner). */
 .uh-btn {
   display: inline-flex;
   align-items: center;
@@ -112,8 +112,6 @@ kbd {
 .uh-btn[aria-pressed="true"] { background: var(--quiet); }
 .uh-btn[aria-disabled="true"] { color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: not-allowed; }
 .uh-btn[aria-disabled="true"]:hover { border-color: var(--line); }
-/* Segmented button rows outside the dock (the concept bar): one Tab stop, arrows move. */
-.uh-seg { display: inline-flex; align-items: center; gap: 4px; }
 
 /* ---------- Readout (the stage's top-left corner) ---------- */
 /* Status only, never a control's only home: what the frame is, what Preview has changed,
@@ -200,6 +198,7 @@ svg .uh-fill { fill: currentColor; stroke: none; opacity: 0.35; }
 .uh-nav-key { flex: none; font-weight: 700; }
 .uh-nav-g, .uh-nav-gs { flex: none; color: var(--muted); }
 .uh-nav-g { overflow: hidden; text-overflow: ellipsis; }
+.uh-nav-btn[data-cmp] .uh-nav-g { color: var(--ink); }
 .uh-nav-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .uh-nav-ico { display: none; }
 
@@ -328,6 +327,15 @@ body[data-pop-open] .uh-comment-hint { display: none; }
 .uh-pk-panes { flex: 1 1 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 0; }
 .uh-picker[data-single] .uh-pk-panes { grid-template-columns: minmax(0, 1fr); }
 .uh-picker[data-single] .uh-pk-groups { display: none; }
+/* An explore page: one list of Compare, each concept, and its screens indented under it. */
+.uh-picker[data-explore] #uh-nav-sh { display: none; }
+.uh-picker[data-explore] .uh-pk-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uh-pk-screens .uh-pk-opt.uh-pk-cmp { grid-template-columns: 16px minmax(0, 1fr); }
+.uh-pk-cmp svg:not(.uh-tick) { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
+.uh-pk-div { height: 1px; margin: 6px 8px 0; background: var(--line); }
+.uh-pk-screens .uh-pk-opt.uh-pk-concept { grid-template-columns: 16px minmax(0, 1fr); margin-top: 6px; font-weight: 600; }
+.uh-pk-concept .uh-key { font-size: 14px; }
+.uh-pk-screens .uh-pk-opt.uh-pk-in { padding-left: 32px; }
 .uh-pk-pane { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px; }
 .uh-pk-groups { border-right: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
 .uh-pk-h { margin: 0; padding: 4px 8px 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
@@ -341,6 +349,8 @@ body[data-pop-open] .uh-comment-hint { display: none; }
 .uh-pk-groups .uh-pk-opt > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uh-pk-screens .uh-pk-opt { grid-template-columns: 12px minmax(0, 1fr); }
 .uh-pk-opt:hover { background: var(--hover); }
+/* The row Enter opens from the filter. */
+.uh-pk-opt[data-target] { background: var(--hover); box-shadow: inset 2px 0 0 var(--accent); }
 .uh-pk-groups .uh-pk-opt[aria-selected="true"] { background: var(--quiet); font-weight: 500; }
 .uh-pk-opt[aria-current="true"] { font-weight: 600; }
 .uh-pk-opt .uh-tick { visibility: hidden; }
@@ -619,47 +629,29 @@ body.uh-panning, body.uh-panning * { cursor: grabbing !important; user-select: n
 body.uh-dragging, body.uh-dragging * { user-select: none !important; }
 body.uh-dragging .uh-host { pointer-events: none; }
 
-/* Explore. The concept bar sits under the toolbar on a page that holds concepts (or options
-   for one section): Compare shows them all side by side, a concept's button shows it alone,
-   and the line beside them says what's on the stage. In compare mode each concept is a copy
-   of the frame under a label with its position; the labels are counter-scaled like the
-   grips, so they stay readable at any zoom. */
-.uh-concepts {
-  --quiet: color-mix(in srgb, var(--ink) 11%, var(--surface));
-  grid-row: 1; position: relative; z-index: 5;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
-  padding: 4px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
+/* Explore. On a page that holds concepts (or options for one section) the screen picker
+   chooses Compare, a concept or one of its screens. In compare mode each concept is a copy
+   of the frame under a label with its letter and name; the labels are counter-scaled like
+   the grips, so they stay readable at any zoom. */
+/* A blueprint says so in the readout: the tag, with what it means in its tooltip. */
+.uh-readout > .uh-bp-tag {
+  pointer-events: auto; cursor: default;
+  padding: 0 5px; border: 1px dashed var(--field-line); border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  font: 600 10px/18px var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink);
 }
-.uh-concepts[hidden] { display: none; }
-.uh-concepts .uh-btn { height: 30px; }
-/* A blueprint says so at the top of the stage: layout and real words in grey, not the final look. */
-.uh-bp { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
-.uh-bp[hidden] { display: none; }
-.uh-bp-tag {
-  padding: 1px 8px; border: 1px dashed var(--muted); border-radius: 4px;
-  font: 700 12px/1.4 var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink);
-}
-#uh-concept-btns:empty { display: none; }
-.uh-concepts .uh-seg { flex-wrap: wrap; }
-.uh-concept-btn { max-width: 18em; }
-.uh-concept-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The concept's letter: a plain bold letter, not a keycap, since it isn't a shortcut. */
 .uh-key { flex: none; font: 700 13px/1.3 var(--font-ui); color: var(--ink); }
-.uh-concept-pos { flex: 1 1 18em; min-width: 0; margin: 0; font-size: 13px; color: var(--muted); }
-.uh-concept-pos strong { color: var(--ink); font-weight: 600; }
 .uh-compare { display: none; }
 .uh-rig[data-compare] > .uh-frame, .uh-rig[data-compare] > .uh-handle { display: none; }
 .uh-rig[data-compare] > .uh-compare { display: flex; align-items: flex-start; gap: calc(32px / var(--s)); }
 .uh-rig[data-compare][data-column] > .uh-compare { flex-direction: column; }
 .uh-cell { flex: none; }
-/* The label is as wide as its frame on screen and two lines tall whatever its position
-   says: the name and the position each keep to one line and end in an ellipsis, and the
-   whole position is in its tooltip. fit() measures it and keeps that much room above the
-   frames (--uh-head), up to a quarter of the stage. Under 200px wide (or where two lines
-   won't fit) it shows only the letter and name, and under 120px only the letter. */
-.uh-cell-head { position: relative; z-index: 6; height: calc(var(--uh-head, 76px) / var(--s)); }
+/* The label is as wide as its frame on screen and one line tall: the letter and the name,
+   which ends in an ellipsis; the whole name and the position are in its tooltip. fit()
+   measures it and keeps that much room above the frames (--uh-head), up to a quarter of
+   the stage. Under 120px wide it shows only the letter. */
+.uh-cell-head { position: relative; z-index: 6; height: calc(var(--uh-head, 48px) / var(--s)); }
 .uh-cell-label {
   position: absolute; left: 0; top: 0;
   width: calc(100% * var(--s));
@@ -680,28 +672,18 @@ body.uh-dragging .uh-host { pointer-events: none; }
 .uh-cell-label[data-stuck] { box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
 /* A frame scrolled part way off the stage's left keeps its label at the stage's left edge,
    over the part still in view (stickLabels). Like a narrow frame's label, it keeps to the
-   letter and name under 200px (one line, so it never grows taller than the room above
-   the frame), and under 120px to the letter, until the frame's right edge pushes it off. */
+   letter under 120px, until the frame's right edge pushes it off. */
 .uh-cell-label[data-stuck-x] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.uh-cell-label[data-stuck-x="name"] .uh-cell-pos, .uh-cell-label[data-stuck-x="key"] .uh-cell-pos,
 .uh-cell-label[data-stuck-x="key"] .uh-cell-name { display: none; }
-.uh-cell-label[data-stuck-x="name"] .uh-key, .uh-cell-label[data-stuck-x="key"] .uh-key { grid-row: auto; }
 /* A stuck label is flush with the stage's clipped edge: its focus ring goes inside it. */
 .uh-cell-label[data-stuck]:focus-visible, .uh-cell-label[data-stuck-x]:focus-visible { outline-offset: -3px; }
-/* Stuck, a label covers its frame's top strip: it keeps to the letter and name, and in
-   comment mode a press there goes to the screen under it. */
-.uh-cell-label[data-stuck] .uh-cell-pos { display: none; }
-.uh-cell-label[data-stuck] .uh-key { grid-row: auto; }
+/* Stuck, a label covers its frame's top strip: in comment mode a press there goes to the
+   screen under it. */
 body.uh-commenting .uh-cell-label[data-stuck] { pointer-events: none; }
 /* In comment mode the selected frame's pins and outline draw over its stuck label. */
 body.uh-commenting .uh-cell .uh-notes { z-index: 7; }
 .uh-cell[data-selected] .uh-cell-label[data-stuck] { box-shadow: inset 0 -3px 0 var(--accent), 0 2px 8px rgb(0 0 0 / 0.2); }
-.uh-cell-label .uh-key { grid-row: span 2; }
-.uh-cell-name { font-weight: 600; line-height: 1.3; }
-.uh-cell-pos { font-size: 12px; line-height: 1.3; color: var(--muted); }
-.uh-cell-name, .uh-cell-pos { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.uh-rig[data-compact] .uh-cell-pos { display: none; }
-.uh-rig[data-compact] .uh-cell-label .uh-key { grid-row: auto; }
+.uh-cell-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; line-height: 1.3; }
 .uh-rig[data-compact="key"] .uh-cell-name { display: none; }
 .uh-rig[data-compact="key"] .uh-cell-label { width: auto; min-width: 32px; }
 .uh-cell-body { position: relative; }
@@ -714,24 +696,6 @@ body.uh-space .uh-shield, body.uh-panning .uh-shield, body.uh-dragging .uh-shiel
 .uh-notes-faint { z-index: 5; pointer-events: none; opacity: 0.75; }
 .uh-notes-faint .uh-pin { pointer-events: auto; }
 body.uh-space .uh-notes-faint .uh-pin, body.uh-panning .uh-notes-faint .uh-pin, body.uh-dragging .uh-notes-faint .uh-pin { pointer-events: none; }
-@media (max-width: 599px) {
-  .uh-concepts { padding: 4px 8px; gap: 4px 8px; }
-  .uh-concepts[data-blueprint] .uh-concept-pos { display: none; }
-  .uh-concept-btn { max-width: 10em; }
-}
-/* A short window keeps the bar to one row that scrolls sideways; each button's tooltip
-   still gives the position. A faded edge shows there's more, and the focused or selected
-   button is scrolled into view. */
-@media (max-height: 479px) {
-  .uh-concept-pos { display: none; }
-  .uh-concepts, .uh-concepts .uh-seg { flex-wrap: nowrap; }
-  .uh-concepts .uh-seg { min-width: 0; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: -4px; }
-  .uh-concept-btn { flex: none; }
-  .uh-seg[data-more="end"] { mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent); }
-  .uh-seg[data-more="start"] { mask-image: linear-gradient(to left, #000 calc(100% - 24px), transparent); }
-  .uh-seg[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
-}
-
 /* Errors sit in the page flow above the stage, so they cover nothing. */
 .uh-error {
   grid-row: 2;
@@ -750,7 +714,7 @@ body.uh-space .uh-notes-faint .uh-pin, body.uh-panning .uh-notes-faint .uh-pin, 
 }
 .uh-error strong { color: var(--warn); }
 /* A config that doesn't parse leaves nothing to show but the problem. */
-body[data-broken] .uh-view, body[data-broken] .uh-concepts, body[data-broken] .uh-error-dismiss { display: none; }
+body[data-broken] .uh-view, body[data-broken] .uh-error-dismiss { display: none; }
 
 /* Notes. Comment mode lets the viewer pin a comment to a point (click) or an area (drag)
    of the screen, so feedback names the spot instead of needing a screenshot. The layer
@@ -1006,6 +970,11 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   /* The screen button keeps an icon and its caret; the name is in its tooltip and label. */
   .uh-nav-btn { gap: 4px; padding: 0 6px; }
   .uh-nav-t { display: none; }
+  /* On an explore page it keeps the letter and a short name: the letter is what's on show. */
+  body[data-explore] .uh-nav-t { display: inline-flex; max-width: 124px; }
+  body[data-explore] .uh-nav-btn:not([data-cmp]) :is(.uh-nav-g, .uh-nav-gs),
+  body[data-explore] .uh-nav-btn[data-cmp] :is(.uh-nav-gs, .uh-nav-v) { display: none; }
+  body[data-explore] .uh-nav-ico { display: none; }
   .uh-nav-ico { display: block; }
   .uh-readout .uh-class-wrap { display: none; }
   .uh-pk-panes { grid-template-columns: minmax(96px, 38%) minmax(0, 1fr); }
@@ -1039,11 +1008,6 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 <div class="uh-vh">
   <span id="uh-platform">Canvas</span>
   <h1 id="uh-title">Untitled screen</h1>
-</div>
-<div class="uh-concepts" id="uh-concepts" hidden>
-  <p class="uh-bp" id="uh-bp" hidden data-tip="Blueprint: not the final look" data-sub="Layout and real words in grey. Comment on what goes where, the order and the wording."><span class="uh-bp-tag">Blueprint</span><span class="uh-bp-gloss">not the final look</span></p>
-  <div class="uh-seg" id="uh-concept-btns" role="group"></div>
-  <p class="uh-concept-pos" id="uh-concept-pos" aria-live="polite"></p>
 </div>
 <div class="uh-error" id="uh-error" hidden>
   <div class="uh-error-text" id="uh-error-text" role="alert"></div>
@@ -1088,6 +1052,7 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
     </div>
   </main>
   <div class="uh-readout" id="uh-readout">
+    <span class="uh-bp-tag" id="uh-bp" hidden tabindex="0" role="note" data-tip="Blueprint: not the final look" data-sub="Layout and real words in grey. Comment on what goes where, the order and the wording.">Blueprint<span class="uh-vh">: not the final look. Layout and real words in grey. Comment on what goes where, the order and the wording.</span></span>
     <span><b id="uh-size-name"></b> · <span class="uh-mono" id="uh-size"></span><span class="uh-class-wrap"> · <span id="uh-class"></span></span></span>
     <span id="uh-readout-preview"></span>
     <span id="uh-flag" role="status"></span>
@@ -1548,7 +1513,7 @@ window.ultrahandSetup = function (canvas) {
     zoomBtn: byId('uh-zoom-btn'), zoomSum: byId('uh-zoom-sum'), zoomLive: byId('uh-zoom-live'), zoomPop: byId('uh-zoom-pop'),
     previewBtn: byId('uh-preview-btn'), previewDot: byId('uh-preview-dot'), previewMenu: byId('uh-preview-menu'), previewReset: byId('uh-preview-reset'),
     helpBtn: byId('uh-help-btn'), keys: byId('uh-keys'), keysList: byId('uh-keys-list'), tip: byId('uh-tip'),
-    bp: byId('uh-bp'), concepts: byId('uh-concepts'), conceptBtns: byId('uh-concept-btns'), conceptPos: byId('uh-concept-pos'), compare: byId('uh-compare')
+    bp: byId('uh-bp'), compare: byId('uh-compare')
   };
   var errors = [];
   /* Problems show in a banner above the stage, so they cover nothing. Dismiss leaves a
@@ -1815,7 +1780,8 @@ window.ultrahandSetup = function (canvas) {
     /* [ and ] keep the order the screens are written in, so a dialog stays next to the
        screen it opens over even when it sits under Other. */
     navSet.order = screens.map(function (s) { return s.dataset.screen; });
-    el.navBtn.hidden = screens.length < 2;
+    /* On an explore page it also picks the concept or Compare, so it shows with one screen. */
+    el.navBtn.hidden = !exploring && screens.length < 2;
     if (el.navBtn.hidden && typeof closePop === 'function' && openPop && openPop.panel === el.navPop) closePop(false);
     syncNav(true);
   }
@@ -1824,19 +1790,34 @@ window.ultrahandSetup = function (canvas) {
     var id = currentScreen.dataset.screen;
     var g = navSet.groups[navSet.groupOf[id] || 0];
     var i = navSet.order.indexOf(id), n = navSet.order.length;
-    var short = screenShort(currentScreen, g);
-    el.navKey.hidden = !exploring;
+    var short = screenShort(currentScreen, g), cmp = comparing();
+    /* In the compare view the button says so, with the screen when every concept shows one
+       of the same name. */
+    var same = cmp && concepts.every(function (c) { var x = screenOf(c); return x && screenTitle(x) === screenTitle(currentScreen); });
+    el.navKey.hidden = !exploring || cmp;
     el.navKey.textContent = exploring ? sel.key : '';
-    el.navG.textContent = navSet.grouped ? g.label : '';
-    el.navG.hidden = el.navGs.hidden = !navSet.grouped;
-    el.navV.textContent = short;
-    var shown = (exploring ? NOUN + ' ' + sel.key + ': ' : '') + (navSet.grouped ? g.label + ' › ' : '') + short;
-    /* The name starts with what the button shows [WCAG 2.5.3]; under 640px it shows an icon,
-       and the name is in the label and the tooltip. */
-    el.navBtn.setAttribute('aria-label', shown + ', ' + (i + 1) + ' of ' + n + '. Go to a screen');
-    el.navBtn.dataset.tip = 'Go to a screen';
+    var grp = cmp ? 'Compare' : navSet.grouped ? g.label : '';
+    el.navG.textContent = grp;
+    el.navG.hidden = !grp;
+    el.navGs.textContent = cmp ? '·' : '›';
+    el.navGs.hidden = !grp || (cmp && !same);
+    el.navV.textContent = cmp ? (same ? screenTitle(currentScreen) : '') : short;
+    el.navV.hidden = cmp && !same;
+    el.navBtn.toggleAttribute('data-cmp', cmp);
+    var shown = cmp ? 'Compare' + (same ? ' · ' + screenTitle(currentScreen) : '')
+      : (exploring ? sel.key + ' ' : '') + (navSet.grouped ? g.label + ' › ' : '') + short;
+    var what = cmp ? 'all ' + concepts.length + ' ' + NOUN.toLowerCase() + 's side by side'
+      : (exploring ? NOUN.toLowerCase() + ' ' + sel.key + ', ' : '') + 'screen ' + (i + 1) + ' of ' + n;
+    var verb = exploring ? 'Change ' + NOUN.toLowerCase() + ' or screen' : 'Go to a screen';
+    /* The name starts with what the button shows [WCAG 2.5.3]; under 640px it shows an icon
+       (on an explore page, the letter and a short name), and the name is in the label and
+       the tooltip. */
+    /* The button shows only the letter; its tooltip and name give the concept's name. */
+    if (exploring && !cmp) what = conceptName(sel) + ', screen ' + (i + 1) + ' of ' + n;
+    el.navBtn.setAttribute('aria-label', shown + ', ' + what + '. ' + verb);
+    el.navBtn.dataset.tip = verb;
     el.navBtn.dataset.keys = 'G';
-    el.navBtn.dataset.sub = shown + ' · ' + (i + 1) + ' of ' + n + '. [ and ] step to the previous or next screen';
+    el.navBtn.dataset.sub = shown + ' · ' + what + '. [ and ] step to the previous or next screen';
     if (announce) el.navLive.textContent = screenTitle(currentScreen) + ', ' + (i + 1) + ' of ' + n;
     if (openPop && openPop.panel === el.navPop) renderPicker(true);
   }
@@ -1886,7 +1867,56 @@ window.ultrahandSetup = function (canvas) {
     return g.screens.filter(function (s) { return hits(screenTitle(s)) || (g.label && hits(g.label + ' ' + screenShort(s, g))); });
   }
   var TICK = '<svg class="uh-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5"/></svg>';
+  /* On an explore page the picker is one list: Compare, then each concept with its screens
+     under it, so every screen is in view at once. The filter matches a concept's letter
+     and name with its screens' names, so a concept's name finds all of its screens. */
+  var CMP_ICO = '<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="4" width="3.6" height="8" rx="0.8"/><rect x="6.2" y="4" width="3.6" height="8" rx="0.8"/><rect x="10.9" y="4" width="3.6" height="8" rx="0.8"/></svg>';
+  function renderExplorePicker(keepScroll) {
+    var cmp = comparing(), html = '', shown = 0, total = 0, any = false;
+    /* Options for one section say which section, here and in the compare view's title. */
+    var cmpText = cfg.conceptSection ? 'Compare options for ' + cfg.conceptSection : 'Compare all';
+    var cmpName = cfg.conceptSection ? cmpText : 'Compare all ' + concepts.length;
+    if (hits(cmpText)) {
+      any = true;
+      html += '<button type="button" class="uh-pk-opt uh-pk-cmp" role="option" tabindex="-1" data-cmp aria-selected="false"' +
+        (cmp ? ' aria-current="true"' : '') + ' aria-label="' + esc(cmpName + ' side by side' + (cmp ? ', current' : '')) + '">' +
+        (cmp ? TICK : CMP_ICO) + '<span>' + markText(cmpText) + '</span></button><div class="uh-pk-div" role="presentation"></div>';
+    }
+    concepts.forEach(function (c, ci) {
+      total += c.screens.length;
+      var name = c.key + ' ' + c.label;
+      var ss = c.screens.filter(function (x) { return hits(name + ' ' + screenTitle(x)); });
+      if (!ss.length && !hits(name)) return;
+      any = true;
+      shown += ss.length;
+      var tip = c.position ? ' data-tip="' + esc(conceptName(c)) + '" data-sub="' + esc(c.position) + '" aria-description="' + esc(c.position) + '"' : '';
+      html += '<button type="button" class="uh-pk-opt uh-pk-concept" role="option" tabindex="-1" data-ci="' + ci + '" aria-selected="false"' + tip +
+        ' aria-label="' + esc(conceptName(c)) + '"><span class="uh-key" aria-hidden="true">' + c.key + '</span><span>' + markText(c.label) + '</span></button>';
+      var on = screenOf(c);
+      ss.forEach(function (x) {
+        var here = !cmp && c === sel && x === on, t = screenTitle(x);
+        html += '<button type="button" class="uh-pk-opt uh-pk-in" role="option" tabindex="-1" data-ci="' + ci + '" data-screen-id="' + esc(x.dataset.screen) + '" aria-selected="false"' +
+          (here ? ' aria-current="true"' : '') + ' aria-label="' + esc(t + ', ' + NOUN.toLowerCase() + ' ' + c.key + (here ? ', current' : '')) + '">' +
+          TICK + '<span>' + markText(t) + '</span></button>';
+      });
+    });
+    el.navPop.toggleAttribute('data-single', true);
+    el.navPop.toggleAttribute('data-explore', true);
+    el.navPop.toggleAttribute('data-empty', !any);
+    el.nav.innerHTML = any ? html : '<div class="uh-pk-empty">Nothing matches “' + esc(pick.q) + '”.' +
+      '<button type="button" class="uh-pk-clear">Clear the filter</button></div>';
+    el.navCount.textContent = pick.q ? shown + ' of ' + total + (total === 1 ? ' screen' : ' screens') : '';
+    var vb = el.nav.querySelector('[aria-current="true"]') || el.nav.querySelector('.uh-pk-opt');
+    if (vb) { vb.tabIndex = 0; if (!keepScroll) vb.scrollIntoView({ block: 'nearest' }); }
+    /* With text typed, Enter opens the first matching screen, in the concept on show if it
+       has one; that row is marked so it's clear before Enter. */
+    var si = concepts.indexOf(sel);
+    var tg = pick.q && (el.nav.querySelector('.uh-pk-in[data-ci="' + si + '"]') || el.nav.querySelector('.uh-pk-in'));
+    if (tg) { tg.setAttribute('data-target', ''); tg.id = 'uh-pk-target'; el.navQ.setAttribute('aria-activedescendant', 'uh-pk-target'); }
+    else el.navQ.removeAttribute('aria-activedescendant');
+  }
   function renderPicker(keepScroll) {
+    if (exploring) { renderExplorePicker(keepScroll); return; }
     var cur = currentScreen ? navSet.groupOf[currentScreen.dataset.screen] || 0 : 0;
     var vis = [];
     navSet.groups.forEach(function (g, gi) { if (visScreens(g).length) vis.push(gi); });
@@ -1926,17 +1956,33 @@ window.ultrahandSetup = function (canvas) {
   /* As tall as its lists, up to the room above the dock. */
   function sizePicker() {
     var p = el.navPop;
-    p.style.width = Math.min(navSet.grouped ? 560 : 360, window.innerWidth - 24) + 'px';
+    p.style.width = Math.min(exploring ? 400 : navSet.grouped ? 560 : 360, window.innerWidth - 24) + 'px';
     p.style.height = 'auto';
     var room = el.dock.getBoundingClientRect().top - 28;
     /* Sized to the whole list when it opens, so it keeps its height while the filter narrows it.
        A short single list stays short; two panes keep room to browse. */
-    var floor = navSet.grouped ? 220 : 0;
+    var floor = navSet.grouped && !exploring ? 220 : 0;
     p.style.height = Math.max(Math.min(floor, room), Math.min(440, room, p.scrollHeight)) + 'px';
   }
   function pickScreen(id) {
     closePop(true);
     keepFocus(el.navBtn, function () { navigate(id); });
+  }
+  /* A row of the picker: Compare, a concept (it keeps its screen) or one of its screens. */
+  function chooseOpt(b) {
+    if (!b) return;
+    if (b.hasAttribute('data-cmp')) {
+      closePop(true);
+      keepFocus(el.navBtn, function () { if (!comparing()) setCompare(true); });
+      return;
+    }
+    if (b.dataset.ci == null) { pickScreen(b.dataset.screenId); return; }
+    var c = concepts[+b.dataset.ci], id = b.dataset.screenId;
+    closePop(true);
+    keepFocus(el.navBtn, function () {
+      if (c !== sel || comparing()) focusConcept(c);
+      if (id) navigate(id);
+    });
   }
   function selGroup(b) {
     pick.g = +b.dataset.g;
@@ -1959,12 +2005,12 @@ window.ultrahandSetup = function (canvas) {
       if (b) b.focus();
     } else if (e.key === 'Enter') {
       e.preventDefault();
-      var f = el.nav.querySelector('.uh-pk-opt');
-      if (f) pickScreen(f.dataset.screenId);
+      /* With text typed, Enter opens the first screen that matched, as on any page. */
+      chooseOpt(el.nav.querySelector('[data-target]') || el.nav.querySelector('.uh-pk-opt'));
     }
   });
   el.navGroups.addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (b) selGroup(b); });
-  el.nav.addEventListener('click', function (e) { var b = e.target.closest('[data-screen-id]'); if (b) pickScreen(b.dataset.screenId); });
+  el.nav.addEventListener('click', function (e) { chooseOpt(e.target.closest('.uh-pk-opt')); });
   function listKeys(list, e, onMove) {
     var items = Array.prototype.slice.call(list.querySelectorAll('.uh-pk-opt'));
     var i = items.indexOf(e.target.closest('.uh-pk-opt'));
@@ -2004,9 +2050,9 @@ window.ultrahandSetup = function (canvas) {
       if (g) g.focus();
       return;
     }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-screen-id]')) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('.uh-pk-opt')) {
       e.preventDefault();
-      pickScreen(e.target.closest('[data-screen-id]').dataset.screenId);
+      chooseOpt(e.target.closest('.uh-pk-opt'));
       return;
     }
     if (e.target.closest('.uh-pk-clear')) return;
@@ -2353,7 +2399,6 @@ window.ultrahandSetup = function (canvas) {
       hd.setAttribute('aria-valuemax', tall ? bd.maxH : bd.maxW);
       hd.setAttribute('aria-valuetext', (tall ? st.h : st.w) + ' pixels, ' + st.w + ' by ' + st.h);
     });
-    rovingTabs();
     el.divider.setAttribute('aria-valuenow', st.w);
     el.divider.setAttribute('aria-valuetext', 'App width ' + st.w + ' pixels');
 
@@ -2472,7 +2517,7 @@ window.ultrahandSetup = function (canvas) {
     var flipped = (cmp && column) !== !!st.column;
     if (cmp && flipped && !opts.anchor) st.recenter = true;
     st.column = cmp && column;
-    if (flipped) { st.inView = null; updateConceptBar(); }
+    if (flipped) updateConceptBar();
     /* Fit with everything in view is always centred: a resize can leave the scroll
        position from a half-finished layout, which would shift the frames. */
     if (st.zoom === 'fit' && !column && !opts.scale && !opts.anchor) st.recenter = true;
@@ -3039,32 +3084,6 @@ window.ultrahandSetup = function (canvas) {
   el.stage.addEventListener('pointercancel', endPan);
   /* Stop the browser's middle-click autoscroll. */
   el.stage.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); });
-
-  /* ---------- Concept bar keyboard ---------- */
-  /* Each segmented group is one tab stop; arrow keys move between its buttons. */
-  function rovingTabs() {
-    Array.prototype.forEach.call(document.querySelectorAll('.uh-seg'), function (g) {
-      var bs = Array.prototype.filter.call(g.querySelectorAll('.uh-btn'), function (b) { return !b.disabled && !b.hidden; });
-      var cur = bs.filter(function (b) { return b === document.activeElement; })[0] ||
-        bs.filter(function (b) { return b.getAttribute('aria-pressed') === 'true'; })[0] ||
-        bs.filter(function (b) { return b.getAttribute('aria-disabled') !== 'true'; })[0] || bs[0];
-      bs.forEach(function (b) { b.tabIndex = b === cur ? 0 : -1; });
-    });
-  }
-  Array.prototype.forEach.call(document.querySelectorAll('.uh-seg'), function (g) {
-    g.addEventListener('keydown', function (e) {
-      var dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
-      var end = e.key === 'Home' ? 'first' : e.key === 'End' ? 'last' : '';
-      if (!dir && !end) return;
-      var bs = Array.prototype.filter.call(g.querySelectorAll('.uh-btn'), function (b) { return !b.disabled && !b.hidden; });
-      var i = bs.indexOf(document.activeElement);
-      if (i < 0) return;
-      e.preventDefault();
-      var next = end === 'first' ? bs[0] : end === 'last' ? bs[bs.length - 1] : bs[(i + dir + bs.length) % bs.length];
-      bs.forEach(function (b) { b.tabIndex = b === next ? 0 : -1; });
-      next.focus();
-    });
-  });
 
   /* ---------- Panels ---------- */
   /* Each dock button with a panel opens it above the dock, centred on the button and kept in
@@ -5032,7 +5051,7 @@ window.ultrahandSetup = function (canvas) {
   /* Compare shows a copy of the frame per concept, side by side, each under a label with
      its position; the copies follow the real frame's size, kind and chrome (syncCells).
      Focus puts one concept's screen back in the real frame, with the handles. */
-  var CELL_GAP = 32, CELL_HEAD = 76;
+  var CELL_GAP = 32, CELL_HEAD = 48;
   var SYNCED = ['uh-frame', 'uh-titlebar', 'uh-wintitle', 'uh-area', 'uh-divider', 'uh-other', 'uh-statusbar', 'uh-wincaps', 'uh-homebar'];
   function comparing() { return exploring && !!st.compare; }
   function buildCells() {
@@ -5045,15 +5064,15 @@ window.ultrahandSetup = function (canvas) {
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'uh-cell-label';
-      var key = document.createElement('span'), name = document.createElement('span'), pos = document.createElement('span');
+      var key = document.createElement('span'), name = document.createElement('span');
       key.className = 'uh-key'; key.textContent = c.key;
       name.className = 'uh-cell-name'; name.textContent = c.label;
-      pos.className = 'uh-cell-pos'; pos.textContent = c.position;
-      b.append(key, name, pos);
-      var said = conceptName(c) + ': ' + c.position.replace(/[.\s]+$/, '');
-      b.dataset.tip = said;
-      b.dataset.sub = 'Click to see it on its own';
-      b.setAttribute('aria-label', said + '. Show on its own');
+      b.append(key, name);
+      /* The label is the name; the position is in its tooltip, never under the name. */
+      b.dataset.tip = conceptName(c);
+      if (c.position) b.dataset.sub = c.position;
+      b.setAttribute('aria-label', conceptName(c) + '. Show on its own');
+      if (c.position) b.setAttribute('aria-description', c.position);
       b.addEventListener('click', function () { focusConcept(c); });
       head.append(b);
       c.labelEl = b;
@@ -5206,11 +5225,11 @@ window.ultrahandSetup = function (canvas) {
     updateConceptBar();
     drawNotes();
     renderNotesUI();
-    /* A focused pin is redrawn on the other layer: keep focus on it, or on the bar. */
+    /* A focused pin is redrawn on the other layer: keep focus on it, or on the picker's button. */
     if (pinId || (from && from !== document.activeElement)) {
       var to = pinId && (pinEls[pinId] || concepts.map(function (x) { return x.ghostEls && x.ghostEls[pinId] && x.ghostEls[pinId].pin; }).filter(Boolean)[0]);
       if (to && to.isConnected) to.focus({ preventScroll: true });
-      else if (document.activeElement === document.body) c.btn.focus({ preventScroll: true });
+      else if (document.activeElement === document.body) el.navBtn.focus({ preventScroll: true });
     }
   }
   function setCompare(on) {
@@ -5233,109 +5252,34 @@ window.ultrahandSetup = function (canvas) {
     var from = document.activeElement;
     selectConcept(c);
     setCompare(false);
-    /* A label in the compare view is gone now: keep focus on the bar, at this concept. */
-    if (from && el.compare.contains(from)) c.btn.focus({ preventScroll: true });
+    /* A label in the compare view is gone now: keep focus on the picker's button. */
+    if (from && el.compare.contains(from)) el.navBtn.focus({ preventScroll: true });
   }
-  function conceptBtn(text, label) {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'uh-btn uh-concept-btn';
-    b.setAttribute('aria-pressed', 'false');
-    if (label) b.setAttribute('aria-label', label);
-    b.append.apply(b, text);
-    return b;
-  }
-  function buildConceptBar() {
-    el.concepts.hidden = false;
-    el.conceptBtns.setAttribute('aria-label', cfg.conceptSection ? 'Options' : 'Concepts');
-    var all = conceptBtn(['Compare'], 'Compare all ' + concepts.length);
-    all.dataset.compare = '';
-    all.dataset.tip = 'All ' + concepts.length + ' at the same size';
-    all.addEventListener('click', function () { setCompare(true); });
-    el.conceptBtns.append(all);
-    concepts.forEach(function (c) {
-      var key = document.createElement('span'), name = document.createElement('span');
-      key.className = 'uh-key'; key.textContent = c.key;
-      name.className = 'uh-concept-name'; name.textContent = c.label;
-      var b = conceptBtn([key, name], conceptName(c));
-      b.dataset.key = c.key;
-      b.dataset.tip = conceptName(c);
-      b.dataset.sub = c.position;
-      b.addEventListener('click', function () { focusConcept(c); });
-      c.btn = b;
-      el.conceptBtns.append(b);
-    });
-    var bar = el.conceptBtns;
-    bar.addEventListener('focusin', function (e) { revealConceptBtn(e.target); });
-    bar.addEventListener('scroll', markConceptOverflow, { passive: true });
-    bar.addEventListener('wheel', function (e) {
-      if (bar.scrollWidth <= bar.clientWidth || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
-      e.preventDefault();
-      bar.scrollLeft += e.deltaY;
-    }, { passive: false });
-    new ResizeObserver(function () { markConceptOverflow(); revealConceptBtn(bar.querySelector('[aria-pressed="true"]')); }).observe(bar);
-  }
-  /* When the bar scrolls sideways, keep a button in view and fade the clipped edges. */
-  function revealConceptBtn(b) {
-    var bar = el.conceptBtns;
-    if (!b || bar.scrollWidth <= bar.clientWidth) return;
-    var r = b.getBoundingClientRect(), p = bar.getBoundingClientRect(), pad = 28;
-    if (r.left < p.left + pad) bar.scrollLeft -= p.left + pad - r.left;
-    else if (r.right > p.right - pad) bar.scrollLeft += r.right - (p.right - pad);
-    markConceptOverflow();
-  }
-  function markConceptOverflow() {
-    var bar = el.conceptBtns, max = bar.scrollWidth - bar.clientWidth;
-    var start = max > 1 && bar.scrollLeft > 1, end = max > 1 && bar.scrollLeft < max - 1;
-    if (start || end) bar.dataset.more = start && end ? 'both' : start ? 'start' : 'end';
-    else delete bar.dataset.more;
-  }
+  /* The picker's button says what's on the stage; a screen reader hears the compare view
+     come and go. */
+  var wasComparing = false;
   function updateConceptBar() {
     if (!exploring) return;
     var cmp = comparing();
-    el.conceptBtns.querySelector('[data-compare]').setAttribute('aria-pressed', String(cmp));
-    concepts.forEach(function (c) { c.btn.setAttribute('aria-pressed', String(!cmp && c === sel)); });
-    revealConceptBtn(el.conceptBtns.querySelector('[aria-pressed="true"]'));
-    var lead = cfg.conceptSection ? 'Options for ' + cfg.conceptSection + ': ' : '';
-    if (cmp) {
-      var n = concepts.length + ' ' + NOUN.toLowerCase() + 's';
-      var seen = st.inView || concepts[0];
-      el.conceptPos.textContent = lead + (st.column
-        ? 'Stacked: ' + n + ' at the same size, showing ' + conceptName(seen) + '. Scroll for the others. '
-        : 'All ' + n + ' at the same size. ') +
-        'The screen picker and comments act on ' + sel.key + '. Select a label to see one on its own.';
-    } else {
-      var strong = document.createElement('strong');
-      strong.textContent = conceptName(sel);
-      el.conceptPos.replaceChildren(lead, strong, ': ' + sel.position);
+    syncNav(false);
+    if (cmp !== wasComparing) {
+      el.navLive.textContent = cmp ? 'Compare: all ' + concepts.length + ' ' + NOUN.toLowerCase() + 's side by side' : conceptName(sel);
+      wasComparing = cmp;
     }
-    rovingTabs();
   }
-  /* In a column, the line follows the concept nearest the middle of the stage. */
-  el.stage.addEventListener('scroll', function () {
-    if (!comparing() || !st.column) return;
-    var r = el.stage.getBoundingClientRect(), mid = r.top + r.height / 2, best = null, bestD = Infinity;
-    concepts.forEach(function (c) {
-      var b = c.cell.getBoundingClientRect(), d = mid < b.top ? b.top - mid : mid > b.bottom ? mid - b.bottom : 0;
-      if (d < bestD) { bestD = d; best = c; }
-    });
-    if (best && best !== (st.inView || concepts[0])) { st.inView = best; updateConceptBar(); }
-  }, { passive: true });
   /* The setup API of the selected concept (the only one on a page without concepts). */
   Object.defineProperty(window, 'ultrahandCanvas', { configurable: true, get: function () { return sel.api; } });
 
   /* ---------- Start ---------- */
-  if (exploring) { buildCells(); buildConceptBar(); }
-  /* A blueprint says so at the top of the stage, on every page that is one. */
-  if (cfg.blueprint) {
-    el.bp.hidden = false;
-    el.concepts.setAttribute('data-blueprint', '');
-    if (!exploring) {
-      el.concepts.hidden = false;
-      el.conceptPos.removeAttribute('aria-live');
-      el.conceptPos.textContent = 'Layout and real words in grey. Comment on what goes where, the order and the wording.';
-    }
+  if (exploring) {
+    buildCells();
+    document.body.setAttribute('data-explore', '');
+    el.navQ.placeholder = 'Filter ' + NOUN.toLowerCase() + 's and screens';
+    el.navQ.setAttribute('aria-label', el.navQ.placeholder);
+    el.navPop.setAttribute('aria-label', 'Go to a ' + NOUN.toLowerCase() + ' or screen');
   }
+  /* A blueprint says so in the readout, on every page that is one. */
+  if (cfg.blueprint) el.bp.hidden = false;
   buildPresets();
   var first = presets.filter(function (p) { return p.id === cfg.initialPreset; })[0] || presets[0];
   if (first) {
