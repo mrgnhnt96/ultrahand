@@ -123,10 +123,11 @@ node "${CLAUDE_PLUGIN_ROOT}/shared/canvas/build.mjs" --presets "${CLAUDE_PLUGIN_
 
 The canvas opens on the compare view. It shows every concept at the same preset, side
 by side, or in one scrolling column where a row would be too small to read. The size,
-scheme, text size and state stay in sync. Each concept is labelled with its letter,
-label and position. Selecting a label, or a letter in the concept bar, shows that
-concept on its own; "Compare" goes back to all of them. The viewer's notes record which
-concept they were left on. Publish with the `db` capability, as for any round.
+scheme, text size and state stay in sync. Each concept is labelled with its letter and
+label, with its position in the label's tooltip. The dock's screen picker lists Compare
+all, then every concept with its screens under it: choosing a concept or one of its
+screens shows it on its own, and Compare all goes back to all of them. Selecting a label
+does the same. The viewer's notes record which concept they were left on. Publish with the `db` capability, as for any round.
 
 Present the link and list each concept with its position. Then ask the owner to pick
 one, or to say what to take from each. Read their notes the usual way (step 8 of the
@@ -152,7 +153,7 @@ bar") on a design in progress:
    differ in structure, such as chips or a sheet, or inline or behind a button. A
    different colour isn't a different option.
 3. Write `concepts.json` with `"section": "<section name>"` and build it with
-   `--concepts`. The compare view titles the page "Options for <section>".
+   `--concepts`. The screen picker's Compare row reads "Compare options for <section>".
 4. Build the options yourself, without subagents and without the review. Only the
    section changes, and the rest has already been reviewed.
 5. After the owner picks, fold the choice into the screen. Then run the review gate on
