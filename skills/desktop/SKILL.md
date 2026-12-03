@@ -138,7 +138,8 @@ user's canvas notes can reach you, only after the review in step 7.
   stopped, empty, 3 selected) is a state (`data-show-state`) or something the screen's own
   controls open, not another screen. Split a whole-app redesign into one page per area.
   When a page still has more than about 10 screens, give each a `data-group` (or titles
-  like "Goal · Waves"): Go to then shows an Area picker and a short Screen picker.
+  like "Goal · Waves"): the screen picker then lists the groups beside a short list of
+  screens.
 - **Built-in toggles:** light/dark, 200% text, state picker, and tap targets (24 px minimum
   for desktop). Call `canvas.refresh()` after opening a menu or popover so the target overlay
   sees it.

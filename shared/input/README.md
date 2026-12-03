@@ -289,7 +289,7 @@ for f in empty bad-config setup-error no-screen large; do
 done
 ```
 
-Each error page shows the canvas's "Canvas problem" alert (`#uh-error`) with its message. Check that it says what went wrong and how to fix it, and that the toolbar still works around it.
+Each error page shows the canvas's "Canvas problem" alert (`#uh-error`) with its message. Check that it says what went wrong and how to fix it, and that the dock still works around it.
 
 **Loading.** The canvas page fetches nothing, so its only loading state is the moment before its runtime script runs. A tool that fetches data has a longer one. Either way, serve the page so the end of it, or the data, arrives late. This server holds back each HTML page from its last `<script>` for 15 seconds:
 

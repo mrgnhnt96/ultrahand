@@ -174,7 +174,7 @@ The build:
 - titles the page `Blueprint · <title>` (from `--title`, the config, or the blueprint's
   `title`), so the browser tab, the window title bar and the notes all say it is a
   blueprint;
-- shows a **Blueprint** tag and "not the final look" in the bar under the toolbar, with
+- shows a **Blueprint** tag and "not the final look" in a slim bar at the top of the page, with
   what to comment on in its tooltip and, in a large enough window, on a line beside it.
 
 Notes work as they do on any canvas. Section ids are `<screen>-<section name>`, so a
@@ -226,8 +226,8 @@ or prints it to stdout without `--out`. It also exports `check(blueprint)`, whic
 
 | Field | Meaning |
 | --- | --- |
-| `id` | Letters, digits and dashes. Used by `nav` and the Go to picker. |
-| `title` | The screen's name in the Go to picker. |
+| `id` | Letters, digits and dashes. Used by `nav` and the screen picker. |
+| `title` | The screen's name in the screen picker. |
 | `sections` | The screen's sections, in reading order. |
 
 ### Section

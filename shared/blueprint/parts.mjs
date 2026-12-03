@@ -157,7 +157,7 @@ window.ultrahandSetup = function (canvas) {
   });
   /* A click on See all, Next or Back hides the button that had focus. Move focus to the new
      screen's heading, and back on the overview to the card the part was opened from. A
-     change from the toolbar's Go to picker keeps focus in the toolbar. */
+     change from the canvas dock's screen picker keeps focus in the dock. */
   canvas.onNavigate(function (nav) {
     var active = canvas.root.activeElement;
     if (active && !active.closest('[data-screen][hidden]') && document.activeElement !== document.body) return;
