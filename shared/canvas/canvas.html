@@ -1039,9 +1039,9 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
           <dt>Drag, pan</dt><dd><kbd>Esc</kbd> cancels</dd>
           <dt>W, H</dt><dd><kbd>Enter</kbd> applies, <kbd>Esc</kbd> reverts</dd>
           <dt>Button groups</dt><dd><kbd>←</kbd> <kbd>→</kbd> move between buttons (zoom, Previous and Next screen, Light and Dark, text size)</dd>
-          <dt>Screen</dt><dd><kbd>Esc</kbd> moves focus out of the screen, so <kbd>C</kbd>, <kbd>?</kbd> and the zoom keys work. If the screen used the Esc (to close a menu or dialog, or clear a field), press it again</dd>
+          <dt>Screen</dt><dd><kbd>Esc</kbd> moves focus out of the screen, so <kbd>?</kbd> and the zoom keys work (<kbd>C</kbd> works in the screen too). If the screen used the Esc (to close a menu or dialog, or clear a field), press it again</dd>
           <dt>Screens</dt><dd><kbd>[</kbd> and <kbd>]</kbd> go to the previous and next screen</dd>
-          <dt>Comment</dt><dd><kbd>C</kbd> turns it on or off and puts focus on the screen. Click drops a pin, drag marks an area, <kbd>Esc</kbd> stops. On touch: tap for a pin, hold then drag for an area, swipe to scroll</dd>
+          <dt>Comment</dt><dd><kbd>C</kbd> turns it on or off and puts focus on the screen, even with a dialog open in it (<span id="uh-key-field-c"><kbd>Alt</kbd> <kbd>C</kbd></span> from a field). Click drops a pin, drag marks an area, <kbd>Esc</kbd> stops. On touch: tap for a pin, hold then drag for an area, swipe to scroll</dd>
           <dt>Comment, keys</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> pick an element, <kbd>←</kbd> the one holding it, <kbd>→</kbd> back in, <kbd>Home</kbd> <kbd>End</kbd> first and last. <kbd>Enter</kbd> pins it, <kbd>Shift</kbd> <kbd>Enter</kbd> marks an area round it</dd>
           <dt>Comment box</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels</dd>
           <dt>This list</dt><dd><kbd>?</kbd></dd>
@@ -2785,6 +2785,54 @@ window.ultrahandSetup = function (canvas) {
     if (m.addEventListener) m.addEventListener('change', keepBarFocus);
   });
   function inScreen(path) { return concepts.some(function (c) { return path.indexOf(c.host) >= 0; }); }
+  /* A screen's light-dismiss code (close a menu, popover or dialog on a press outside it, or
+     when focus leaves it) must not take the canvas for "outside": a press on the toolbar, the
+     comment layer or the comment box isn't the person leaving the dialog, so turning Comment
+     on would close the very thing they want to comment on. Page-level press and focus-in
+     listeners the screen adds skip events that start in the comment controls (Comment, Notes,
+     the comment layer and box, the shortcuts list), and focus moving from the screen to them
+     isn't announced in the screen. The rest of the canvas (Go to, State, Size, the stage)
+     still counts as outside, so a popover doesn't stay open across a screen change. Runs
+     just before the screens' setup, after the canvas has added its own listeners. */
+  var SCREEN_PRESS = { pointerdown: 1, mousedown: 1, touchstart: 1, click: 1, dblclick: 1, auxclick: 1, contextmenu: 1, focusin: 1 };
+  var COMMENT_CHROME = '#uh-comment, #uh-notes-menu, #uh-notes-alt, #uh-notes, #uh-composer, #uh-comment-hint, #uh-help-btn, #uh-keys';
+  function inCommentChrome(node) {
+    return node instanceof Element && !inScreen([node]) && !!node.closest(COMMENT_CHROME);
+  }
+  function fromCanvas(e) {
+    var path = e.composedPath ? e.composedPath() : [];
+    return inCommentChrome(path[0]);
+  }
+  function guardScreenListeners() {
+    [window, document].forEach(function (target) {
+      var add = target.addEventListener, remove = target.removeEventListener, wrapped = new WeakMap();
+      function keyOf(type, opts) { return type + '|' + !!(opts === true || (opts && opts.capture)); }
+      target.addEventListener = function (type, fn, opts) {
+        if (!SCREEN_PRESS[type] || !fn) return add.call(this, type, fn, opts);
+        var byKey = wrapped.get(fn) || {}, k = keyOf(type, opts);
+        if (!byKey[k]) {
+          byKey[k] = function (e) {
+            if (fromCanvas(e)) return;
+            return typeof fn === 'function' ? fn.call(this, e) : fn.handleEvent(e);
+          };
+          wrapped.set(fn, byKey);
+        }
+        return add.call(this, type, byKey[k], opts);
+      };
+      target.removeEventListener = function (type, fn, opts) {
+        var byKey = fn && wrapped.get(fn);
+        return remove.call(this, type, (byKey && byKey[keyOf(type, opts)]) || fn, opts);
+      };
+    });
+    /* Window capture runs before any listener in the screen, so the screen never hears focus
+       leave for the comment controls; focus going anywhere else is untouched. */
+    function hideLeave(e) {
+      if (!inCommentChrome(e.relatedTarget) || !inScreen(e.composedPath())) return;
+      e.stopImmediatePropagation();
+    }
+    window.addEventListener('focusout', hideLeave, true);
+    window.addEventListener('blur', hideLeave, true);
+  }
   /* "?" opens the list, except while typing or in the screen, whose keys are its own. */
   document.addEventListener('keydown', function (e) {
     if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || drag) return;
@@ -3496,6 +3544,7 @@ window.ultrahandSetup = function (canvas) {
   }
   /* The box grows with the text, up to its max height, then scrolls; Save waits for words. */
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  if (MAC && byId('uh-key-field-c')) byId('uh-key-field-c').innerHTML = '<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>C</kbd>';
   function fitComposerText() {
     var t = nel.cText;
     t.style.height = 'auto';
@@ -3615,11 +3664,24 @@ window.ultrahandSetup = function (canvas) {
     nel.comment.setAttribute('aria-pressed', String(commenting));
     nel.hint.hidden = !commenting;
     showHint();
-    /* Focus on the layer or a pin would be lost with them: it goes to Comment. */
+    /* Focus on the layer or a pin would be lost with them: it goes back to where it was in
+       the screen (a dialog there, say) when comment mode began from the keyboard, else to
+       Comment. */
     var inLayer = !commenting && nel.layer.contains(document.activeElement);
-    if (!commenting) { sketch = null; if (editing && editing.note.kind !== 'screen') closeComposer(true, false); }
+    var back = commenting ? null : screenFocus;
+    if (!commenting) { screenFocus = null; sketch = null; if (editing && editing.note.kind !== 'screen') closeComposer(true, false); }
     drawNotes();
-    if (inLayer) focusCommentControl();
+    if (inLayer) {
+      if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true });
+      else focusCommentControl();
+    }
+  }
+  /* The element in the screen that had focus when a key turned comment mode on. */
+  var screenFocus = null;
+  function deepFocus() {
+    var a = document.activeElement;
+    while (a && a.shadowRoot && a.shadowRoot.activeElement) a = a.shadowRoot.activeElement;
+    return a;
   }
   /* The hint says how to comment with what the viewer is using: the keys while the layer has
      focus, else touch or a mouse, from the last press. */
@@ -3652,13 +3714,22 @@ window.ultrahandSetup = function (canvas) {
     nel.screenNote.focus();
   });
   document.addEventListener('keydown', function (e) {
-    if (e.ctrlKey || e.metaKey || e.altKey || drag || pan || e.defaultPrevented) return;
+    /* C works in the screen too, unless the screen used it, so a dialog open there (which
+       keeps focus, and closes on Esc) can still be commented on. From a field, such as the
+       one a dialog focuses when it opens, Alt C does it (Ctrl Option C on a Mac, since Option
+       C types ç there). */
+    var field = MAC ? e.ctrlKey && e.altKey : e.altKey && !e.ctrlKey;
+    if (e.metaKey || ((e.ctrlKey || e.altKey) && !field) || drag || pan || e.defaultPrevented) return;
     var path = e.composedPath ? e.composedPath() : [];
     var t = path[0] || e.target;
     var typing = t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
-    if ((e.key === 'c' || e.key === 'C') && !typing && !inScreen(path) && !editing) {
+    var key = field ? /^[cç]$/i.test(e.key) && !e.shiftKey : e.key === 'c' || e.key === 'C';
+    if (field && !key) return;
+    if (key && (!typing || field) && !editing) {
       e.preventDefault();
+      var from = !commenting && inScreen(path) ? deepFocus() : null;
       toggleCommenting();
+      screenFocus = from;
       /* From the keyboard, comment mode starts on the layer, where the arrows pick an element. */
       if (commenting) { nel.layer.focus({ preventScroll: true }); showHint(); }
     } else if (e.key === 'Escape' && sketch) {
@@ -4589,6 +4660,7 @@ window.ultrahandSetup = function (canvas) {
     var init = cfg.initial || {};
     setSize(init.width || 390, init.height || 844, 'preset');
   }
+  guardScreenListeners();
   concepts.forEach(function (c) {
     var setup = c.id ? (window.ultrahandConcepts || {})[c.id] : window.ultrahandSetup;
     if (typeof setup !== 'function') return;
