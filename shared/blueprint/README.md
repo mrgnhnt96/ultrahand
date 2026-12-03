@@ -227,7 +227,7 @@ or prints it to stdout without `--out`. It also exports `check(blueprint)`, whic
 | Field | Meaning |
 | --- | --- |
 | `id` | Letters, digits and dashes. Used by `nav` and the screen picker. |
-| `title` | The screen's name in the screen picker. |
+| `title` | The screen's name in the screen picker, and nothing else: "Today", not "Today · widgets end the right rail". A description or a concept's position goes in the concept's `position`, never after the name. |
 | `sections` | The screen's sections, in reading order. |
 
 ### Section
