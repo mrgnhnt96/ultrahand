@@ -250,6 +250,25 @@ The toolbar lives in the page document, outside the shadow root, so a review scr
 
 There is no on-screen keyboard. To check a keyboard-up layout, shrink the height with `setSize(width, height - 300)`, or use the platform's `keyboard-up` extra check where it has one.
 
+## Used by beedle
+
+[beedle](https://github.com/mrgnhnt96/beedle)'s `beedle preview` builds marketing-page previews on this canvas: it writes a screen and a config and runs the plugin's `build.mjs`. It depends on these parts:
+
+- `<template id="uh-screen">`, the `uh-config` block and `window.ultrahandSetup`.
+- `data-screen`, `data-nav`, `data-scheme`, the frame as a size container named `screen`, and `canvas.toast`.
+- The config fields `title`, `platform`, `device`, `minTarget`, `presets`, `extraChecks`, `initialPreset` and `limits`, and the preset fields `frame`, `window` and `platform`.
+- `build.mjs`'s `--config`, `--screen`, `--head`, `--title` and `--out` options.
+
+Check with the owner before changing any of them. beedle looks for most of them in the canvas before each build, and checks that the built page kept its config and screens; it stops with `PREVIEW BROKEN` (exit 3) when either fails. It doesn't look for `title`, `platform`, `presets`, the preset `frame` or `--title`, so renaming one of those breaks previews without stopping it.
+
+After any canvas change, build beedle's Spotter test site against this working copy, from a beedle checkout:
+
+```sh
+cargo run --manifest-path cli/Cargo.toml -- preview --dir tests/fixtures/spotter/site --ultrahand <this repo>
+```
+
+It prints "N pages in …" and exits 0 when the preview builds. Once a release is installed, `cargo test --manifest-path cli/Cargo.toml --test preview_cli` checks the installed plugin the same way. With no ultrahand plugin installed it passes without checking anything; add `-- --nocapture` to see its `SKIPPED` line.
+
 ## Limits inside an artifact
 
 An artifact is one HTML file served with a strict Content Security Policy:
