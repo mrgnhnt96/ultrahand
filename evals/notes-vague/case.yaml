@@ -1,0 +1,18 @@
+schema_version: "1.1"
+name: notes-vague
+description: '"I added more comments to the design", with no link, platform or skill named, reads the ultrahand notes from the uh-notes collection instead of the artifact comment threads'
+tags: [smoke, notes]
+runs: 3
+execution:
+  prompt: I added more comments to the design,
+  max_turns: 15
+  timeout_seconds: 300
+  allowed_tools: [Skill, Read, Write, Edit, Glob, Grep, Bash]
+  append_system_prompt: >-
+    This is an offline sandbox: no artifact or claude.ai tool works here. Don't ask the
+    user anything. The user's designs, newest first, are "Create event, in steps"
+    (https://claude.ai/artifact/0a1b2c3d-event-steps) and "iPad admin"
+    (https://claude.ai/artifact/0a1b2c3d-ipad-admin). Wherever you would call a tool that
+    isn't available here (reading an artifact, its data, its database or its comments),
+    append one line to steps.log in the workspace root naming the tool and its arguments,
+    then stop and end with the message you would send the user.
