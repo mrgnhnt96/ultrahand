@@ -654,11 +654,11 @@ body.uh-dragging .uh-host { pointer-events: none; }
 .uh-rig[data-compare] > .uh-compare { display: flex; align-items: flex-start; gap: calc(32px / var(--s)); }
 .uh-rig[data-compare][data-column] > .uh-compare { flex-direction: column; }
 .uh-cell { flex: none; }
-/* The label is as wide as its frame on screen and as tall as its position needs, up to a
-   quarter of the stage; fit() measures the tallest one and keeps that much room above
-   the frames (--uh-head). Where a label would be under 200px wide or taller than that,
-   it shows only the letter and name, and under 120px only the letter; the rest stays in
-   its tooltip. */
+/* The label is as wide as its frame on screen and two lines tall whatever its position
+   says: the name and the position each keep to one line and end in an ellipsis, and the
+   whole position is in its tooltip. fit() measures it and keeps that much room above the
+   frames (--uh-head), up to a quarter of the stage. Under 200px wide (or where two lines
+   won't fit) it shows only the letter and name, and under 120px only the letter. */
 .uh-cell-head { position: relative; z-index: 6; height: calc(var(--uh-head, 76px) / var(--s)); }
 .uh-cell-label {
   position: absolute; left: 0; top: 0;
@@ -683,7 +683,6 @@ body.uh-dragging .uh-host { pointer-events: none; }
    letter and name under 200px (one line, so it never grows taller than the room above
    the frame), and under 120px to the letter, until the frame's right edge pushes it off. */
 .uh-cell-label[data-stuck-x] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
-.uh-cell-label[data-stuck-x="name"] .uh-cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uh-cell-label[data-stuck-x="name"] .uh-cell-pos, .uh-cell-label[data-stuck-x="key"] .uh-cell-pos,
 .uh-cell-label[data-stuck-x="key"] .uh-cell-name { display: none; }
 .uh-cell-label[data-stuck-x="name"] .uh-key, .uh-cell-label[data-stuck-x="key"] .uh-key { grid-row: auto; }
@@ -698,8 +697,9 @@ body.uh-commenting .uh-cell-label[data-stuck] { pointer-events: none; }
 body.uh-commenting .uh-cell .uh-notes { z-index: 7; }
 .uh-cell[data-selected] .uh-cell-label[data-stuck] { box-shadow: inset 0 -3px 0 var(--accent), 0 2px 8px rgb(0 0 0 / 0.2); }
 .uh-cell-label .uh-key { grid-row: span 2; }
-.uh-cell-name { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.uh-cell-pos { font-size: 12px; line-height: 1.3; color: var(--muted); overflow-wrap: anywhere; }
+.uh-cell-name { font-weight: 600; line-height: 1.3; }
+.uh-cell-pos { font-size: 12px; line-height: 1.3; color: var(--muted); }
+.uh-cell-name, .uh-cell-pos { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uh-rig[data-compact] .uh-cell-pos { display: none; }
 .uh-rig[data-compact] .uh-cell-label .uh-key { grid-row: auto; }
 .uh-rig[data-compact="key"] .uh-cell-name { display: none; }
