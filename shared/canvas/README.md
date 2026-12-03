@@ -259,7 +259,7 @@ There is no on-screen keyboard. To check a keyboard-up layout, shrink the height
 - The config fields `title`, `platform`, `device`, `minTarget`, `presets`, `extraChecks`, `initialPreset` and `limits`, and the preset fields `frame`, `window` and `platform`.
 - `build.mjs`'s `--config`, `--screen`, `--head`, `--title` and `--out` options.
 
-Check with the owner before changing any of them. beedle looks for most of them in the canvas before each build, and checks that the built page kept its config and screens; it stops with `PREVIEW BROKEN` (exit 3) when either fails. It doesn't look for `title`, `platform`, `presets`, the preset `frame` or `--title`, so renaming one of those breaks previews without stopping it.
+Check with the owner before changing any of them. beedle looks for every one of them in the canvas and `build.mjs` before each build, and checks that the built page kept its config and screens; it stops with `PREVIEW BROKEN` (exit 3) when either check fails.
 
 After any canvas change, build beedle's Spotter test site against this working copy, from a beedle checkout:
 
@@ -267,7 +267,7 @@ After any canvas change, build beedle's Spotter test site against this working c
 cargo run --manifest-path cli/Cargo.toml -- preview --dir tests/fixtures/spotter/site --ultrahand <this repo>
 ```
 
-It prints "N pages in …" and exits 0 when the preview builds. Once a release is installed, `cargo test --manifest-path cli/Cargo.toml --test preview_cli` checks the installed plugin the same way. With no ultrahand plugin installed it passes without checking anything; add `-- --nocapture` to see its `SKIPPED` line.
+It prints "N pages in …" and exits 0 when the preview builds. Once a release is installed, `cargo test --manifest-path cli/Cargo.toml --test preview_cli` checks the installed plugin the same way. With no ultrahand plugin installed it fails; set `BEEDLE_SKIP_ULTRAHAND=1` to skip it on a machine without one.
 
 ## Limits inside an artifact
 
