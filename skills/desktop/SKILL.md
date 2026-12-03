@@ -258,9 +258,15 @@ them yourself with `ArtifactData` (`list`, collection `uh-notes`, on the artifac
 with the claude-artifacts tools it's `db_list`) instead of asking them to paste. They are
 not the artifact's comment threads: `read_comments` comes back empty for them, so never
 report "no comments" from it. If the user names no design, run that list on their most
-recently changed designs, newest first, until one has notes newer than its last version. Each note has its `text` and a `where` naming the screen,
+recently changed designs, newest first, until one has open notes (notes without `addressed`). Each note has its `text` and a `where` naming the screen,
 state, frame size, element and selector: act on them as change requests, without asking for
-images. If the list comes back empty, the page may not have the `db` capability or the
+images. Skip notes that have `addressed`: they're done. A note with a `lastReply` was
+reopened: that change didn't settle it. After you publish
+the new version, mark each note you acted on by merging
+`{ "addressed": "<ISO time>", "reply": "<one line on what changed>" }` into `uh-notes/<id>`
+(`db_write` op `merge`, with the version the list gave as `ifVersion`). The canvas then
+hides its pin unless the viewer turns on Show addressed. Leave a note you didn't act on
+open, and say why. If the list comes back empty, the page may not have the `db` capability or the
 viewer couldn't write to it: ask them to check they're signed in.
 If you can't read them at all (the tool isn't available or fails), say so, name the read
 you need, and stop there: don't offer pasting, copying or screenshots as a way round it.

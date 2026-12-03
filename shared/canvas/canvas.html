@@ -26,6 +26,8 @@
   --warn: #a8500c;
   --danger: #c4362b;
   --pin: #c2410c; --pin-ink: #c2410c;
+  /* Addressed notes: the same in both schemes, since pins sit on the design, not the chrome. */
+  --pin-done: #5b6372;
   --dot: #c5cbd6;
   --bezel: #15171c;
   --font-ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -650,6 +652,16 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 .uh-pin:focus-visible { outline: calc(2px / var(--s)) solid var(--accent); outline-offset: calc(2px / var(--s)); }
 /* A note left at another frame size: its spot may have moved, so the pin is hollow. */
 .uh-pin[data-elsewhere] { background: #fff; color: var(--pin); border: calc(2px / var(--s)) dashed var(--pin); }
+.uh-pin[data-addressed] { background: var(--pin-done); }
+.uh-pin[data-addressed][data-elsewhere] { background: #fff; color: var(--pin-done); border-color: var(--pin-done); }
+/* A check on its corner says addressed without relying on the grey alone. */
+.uh-pin[data-addressed]::after {
+  content: '✓'; position: absolute; right: calc(-6px / var(--s)); bottom: calc(-6px / var(--s));
+  display: grid; place-items: center;
+  width: calc(13px / var(--s)); height: calc(13px / var(--s)); border-radius: 50%;
+  background: #fff; color: var(--pin-done); font: 700 calc(9px / var(--s)) / 1 var(--font-ui);
+  box-shadow: 0 0 0 calc(1px / var(--s)) var(--pin-done);
+}
 .uh-pin[data-active] { box-shadow: 0 0 0 calc(3px / var(--s)) color-mix(in srgb, var(--pin) 45%, transparent), 0 calc(1px / var(--s)) calc(4px / var(--s)) rgb(0 0 0 / 0.35); }
 .uh-region {
   position: absolute;
@@ -743,6 +755,13 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   background: var(--pin); color: #fff; font: 600 12px/1 var(--font-ui);
 }
 .uh-note-open .uh-badge { margin-top: 1px; }
+/* An addressed note: Claude has acted on it. Its badge is grey and its words step back. */
+.uh-badge[data-addressed] { background: var(--pin-done); }
+#uh-notes-count:not(:empty) { min-width: 2ch; text-align: center; }
+.uh-note-row[data-addressed] .uh-note-text { color: var(--muted); }
+.uh-notes-show { display: flex; align-items: center; gap: 8px; padding: 0 14px 8px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.uh-notes-show[hidden] { display: none; }
+.uh-notes-show input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .uh-note-text {
   font-size: 14px; line-height: 1.4;
   overflow-wrap: anywhere; white-space: pre-wrap;
@@ -1016,6 +1035,7 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
           <button class="uh-btn uh-ghost uh-icon" type="button" id="uh-note-screen" aria-label="Add a note about the whole screen" title="Add a note about the whole screen, without a pin"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
           <button class="uh-btn uh-ghost uh-danger uh-small" type="button" id="uh-notes-clear">Clear all</button>
         </div>
+        <label class="uh-notes-show" id="uh-notes-show-row" hidden><input type="checkbox" id="uh-notes-show"><span id="uh-notes-show-text">Show addressed</span></label>
         <p class="uh-notes-empty" id="uh-notes-empty">No notes yet. Turn on comment mode, then click the screen to drop a pin or drag to mark an area.</p>
         <div class="uh-note-scroll" id="uh-note-scroll"><ol class="uh-note-list" id="uh-note-list"></ol></div>
         <div class="uh-notes-msg"><p class="uh-notes-status" id="uh-notes-status" role="status"></p><button class="uh-btn uh-ghost uh-small" type="button" id="uh-notes-undo" hidden>Undo</button></div>
@@ -1140,10 +1160,12 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   <p class="uh-vh" id="uh-composer-where"></p>
   <p class="uh-composer-size" id="uh-composer-size" hidden><button class="uh-btn" type="button" id="uh-composer-size-go"></button></p>
   <p class="uh-composer-away" id="uh-composer-away" hidden></p>
-  <textarea id="uh-composer-text" rows="3" maxlength="2000" aria-labelledby="uh-composer-title" aria-describedby="uh-composer-where uh-composer-away" placeholder="What should change here?"></textarea>
+  <p class="uh-composer-away" id="uh-composer-done" hidden></p>
+  <textarea id="uh-composer-text" rows="3" maxlength="2000" aria-labelledby="uh-composer-title" aria-describedby="uh-composer-where uh-composer-away uh-composer-done" placeholder="What should change here?"></textarea>
   <div class="uh-composer-bar">
     <span class="uh-badge" id="uh-composer-num" aria-hidden="true"></span>
     <button class="uh-btn uh-ghost uh-icon uh-danger" type="button" id="uh-composer-delete" aria-label="Delete comment" title="Delete comment"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="uh-btn uh-ghost" type="button" id="uh-composer-reopen" hidden>Reopen</button>
     <span class="uh-grow"></span>
     <span class="uh-kbd-hint" id="uh-composer-hint" aria-hidden="true"></span>
     <button class="uh-btn uh-ghost" type="button" id="uh-composer-cancel">Cancel</button>
@@ -2889,6 +2911,7 @@ window.ultrahandSetup = function (canvas) {
     menu: byId('uh-notes-menu'), btn: byId('uh-notes-btn'), count: byId('uh-notes-count'), pop: byId('uh-notes-pop'),
     list: byId('uh-note-list'), scroll: byId('uh-note-scroll'), total: byId('uh-notes-total'), empty: byId('uh-notes-empty'), screenNote: byId('uh-note-screen'),
     clear: byId('uh-notes-clear'), where: byId('uh-notes-where'), foot: byId('uh-notes-foot'), saveNow: byId('uh-notes-save'), status: byId('uh-notes-status'), undo: byId('uh-notes-undo'),
+    showRow: byId('uh-notes-show-row'), show: byId('uh-notes-show'), showText: byId('uh-notes-show-text'), cDone: byId('uh-composer-done'), cReopen: byId('uh-composer-reopen'),
     composer: byId('uh-composer'), cTitle: byId('uh-composer-title'), cWhere: byId('uh-composer-where'),
     cText: byId('uh-composer-text'), cSize: byId('uh-composer-size'), cAway: byId('uh-composer-away'), cSizeGo: byId('uh-composer-size-go'), cDelete: byId('uh-composer-delete'), cNum: byId('uh-composer-num'), cHint: byId('uh-composer-hint'), cCancel: byId('uh-composer-cancel'), cSave: byId('uh-composer-save')
   };
@@ -2902,6 +2925,14 @@ window.ultrahandSetup = function (canvas) {
      and a note Claude reads still matches its pin. */
   notes.forEach(function (n, i) { if (!n.num) n.num = i + 1; });
   var undoNotes = null; /* the list before the last delete or clear */
+  /* Claude marks a note it has acted on: `addressed` (when) and an optional `reply` (what it
+     did). Addressed notes leave the screen and the list unless the viewer shows them; the
+     note open in the comment box always shows. Editing an addressed note's words reopens it. */
+  var SHOW_KEY = NOTES_KEY + ':show-addressed';
+  var showAddressed = false;
+  try { showAddressed = localStorage.getItem(SHOW_KEY) === '1'; } catch (err) { /* storage blocked */ }
+  function isAddressed(n) { return !!n.addressed; }
+  function noteShown(n) { return !isAddressed(n) || showAddressed || !!(editing && editing.note === n); }
   var commenting = false;
   var editing = null; /* { note, isNew } while the comment box is open */
   var sketch = null; /* a click or drag in progress on the layer */
@@ -3322,7 +3353,7 @@ window.ultrahandSetup = function (canvas) {
     L.style.top = el.host.offsetTop + 'px';
     L.style.width = el.host.offsetWidth + 'px';
     L.style.height = el.host.offsetHeight + 'px';
-    var list = notes.slice();
+    var list = notes.filter(noteShown);
     if (editing && editing.isNew) list.push(editing.note);
     var seen = {};
     list.forEach(function (n) {
@@ -3344,7 +3375,8 @@ window.ultrahandSetup = function (canvas) {
       }
       var num = noteNumber(n);
       pin.textContent = num;
-      pin.setAttribute('aria-label', 'Comment ' + num + ': ' + (n.text || 'new'));
+      pin.setAttribute('aria-label', 'Comment ' + num + (isAddressed(n) ? ', addressed' : '') + ': ' + (n.text || 'new'));
+      pin.toggleAttribute('data-addressed', isAddressed(n));
       pin.title = n.text || 'New comment';
       /* An area's pin sits on its top-right corner, kept inside the screen. */
       var size = 26 / st.s;
@@ -3402,7 +3434,7 @@ window.ultrahandSetup = function (canvas) {
       var seen = {};
       withConcept(c, function () {
         notes.forEach(function (n) {
-          if (n.concept !== c.id) return;
+          if (n.concept !== c.id || !noteShown(n)) return;
           var b = noteBox(n);
           if (!b) return;
           seen[n.id] = true;
@@ -3420,7 +3452,8 @@ window.ultrahandSetup = function (canvas) {
           }
           var num = noteNumber(n), size = 26 / st.s;
           g.pin.textContent = num;
-          g.pin.setAttribute('aria-label', 'Comment ' + num + ' on ' + conceptName(c) + ': ' + n.text);
+          g.pin.setAttribute('aria-label', 'Comment ' + num + ' on ' + conceptName(c) + (isAddressed(n) ? ', addressed' : '') + ': ' + n.text);
+          g.pin.toggleAttribute('data-addressed', isAddressed(n));
           g.pin.title = n.text;
           g.pin.style.left = (n.kind === 'area' ? Math.min(Math.max(b.x, b.x2), c.host.offsetWidth - size) : b.x) + 'px';
           g.pin.style.top = (n.kind === 'area' ? Math.max(Math.min(b.y, b.y2), size) : b.y) + 'px';
@@ -3561,6 +3594,10 @@ window.ultrahandSetup = function (canvas) {
     nel.cText.readOnly = theirs;
     nel.cNum.textContent = noteNumber(n);
     nel.cDelete.hidden = isNew || theirs;
+    nel.cNum.toggleAttribute('data-addressed', !isNew && isAddressed(n));
+    nel.cDone.textContent = isAddressed(n) ? 'Addressed' + (n.reply ? ': ' + n.reply : '.') : n.lastReply ? 'Reopened. Claude’s last change: ' + n.lastReply : '';
+    nel.cDone.hidden = isNew || !nel.cDone.textContent;
+    nel.cReopen.hidden = isNew || theirs || !isAddressed(n);
     nel.cSave.hidden = theirs;
     nel.cCancel.textContent = theirs ? 'Close' : 'Cancel';
     fitComposerText();
@@ -3577,6 +3614,7 @@ window.ultrahandSetup = function (canvas) {
     var text = nel.cText.value.trim();
     if (save && text && !ed.theirs) {
       if (ed.note.text !== text) delete ed.note.synced;
+      if ((ed.reopen || ed.note.text !== text) && isAddressed(ed.note)) reopen(ed.note);
       ed.note.text = text;
       if (ed.isNew) ed.note.num = nextNumber();
       upsertNote(ed.note);
@@ -3607,6 +3645,23 @@ window.ultrahandSetup = function (canvas) {
     dropNotes([n]);
   }
   nel.cSave.addEventListener('click', function () { closeComposer(true, true); });
+  /* Reopening keeps Claude's last reply as lastReply, so it isn't lost and Claude sees it.
+     Reopen in the comment box only marks it to happen: Save (or Esc) does it, Cancel doesn't. */
+  function reopen(n) {
+    if (n.reply) n.lastReply = n.reply;
+    delete n.addressed; delete n.reply; delete n.synced;
+    noteStatus('Note ' + noteNumber(n) + ' reopened.');
+  }
+  nel.cReopen.addEventListener('click', function () {
+    if (!editing || !isAddressed(editing.note)) return;
+    editing.reopen = true;
+    nel.cReopen.hidden = true;
+    nel.cNum.removeAttribute('data-addressed');
+    nel.cDone.textContent = 'Reopens when you save.' + (editing.note.reply ? ' Claude’s last change: ' + editing.note.reply : '');
+    nel.cDone.hidden = false;
+    nel.cSave.disabled = !nel.cText.value.trim();
+    nel.cText.focus({ preventScroll: true });
+  });
   nel.cText.addEventListener('input', function () { fitComposerText(); placeComposer(); });
   nel.cHint.textContent = MAC ? '⌘↵' : 'Ctrl+↵';
   nel.cSave.title = 'Save (' + (MAC ? '⌘ Enter' : 'Ctrl Enter') + ')';
@@ -4107,11 +4162,12 @@ window.ultrahandSetup = function (canvas) {
     nel.undo.hidden = false;
   }
   var TRASH_SVG = byId('uh-composer-delete').innerHTML;
+  var EMPTY_TEXT = nel.empty.textContent;
   /* The row says what the screen group doesn't: what kind of note, and its state when it
      isn't the first (default) one. */
   function rowMeta(n) {
     var kind = n.kind === 'pin' ? 'Pin' : n.kind === 'area' ? 'Area' : 'Whole screen';
-    return kind + (n.cellState ? ' · ' + n.cellState.label : n.state && states.length > 1 && n.state !== states[0].id ? ' · ' + stateLabel(n.state) : '') +
+    return kind + (isAddressed(n) ? ' · Addressed' : n.lastReply ? ' · Reopened' : '') + (n.cellState ? ' · ' + n.cellState.label : n.state && states.length > 1 && n.state !== states[0].id ? ' · ' + stateLabel(n.state) : '') +
       (awayHere(n) ? ' · Not in this view' : '') +
       (!mine(n) ? ' · Someone else’s' : '') +
       (storeState === 'ok' || storeState === 'readonly' ? (n.synced ? '' : ' · This browser only') : '');
@@ -4133,7 +4189,8 @@ window.ultrahandSetup = function (canvas) {
     meta.className = 'uh-note-meta';
     meta.textContent = rowMeta(note);
     b.append(badge, text, meta);
-    b.title = whereText(note);
+    b.title = whereText(note) + (note.reply ? '\nAddressed: ' + note.reply : note.lastReply ? '\nReopened; Claude’s last change: ' + note.lastReply : '');
+    if (isAddressed(note)) { li.dataset.addressed = ''; badge.dataset.addressed = ''; }
     b.addEventListener('click', function () { showNote(note); });
     var del = document.createElement('button');
     del.type = 'button';
@@ -4155,12 +4212,19 @@ window.ultrahandSetup = function (canvas) {
   }
   function renderNotesUI() {
     var n = notes.length;
-    nel.count.textContent = n ? String(n) : '';
-    nel.notesAlt.textContent = n ? 'Notes · ' + n : 'Notes';
-    nel.btn.setAttribute('aria-label', n ? 'Notes, ' + n : 'Notes');
-    nel.total.textContent = n ? String(n) : '';
-    nel.empty.hidden = n > 0;
-    nel.scroll.hidden = n === 0;
+    /* The counts are of open notes: what is still waiting for Claude. */
+    var done = notes.filter(isAddressed).length, open = n - done;
+    var listed = showAddressed ? notes : notes.filter(function (x) { return !isAddressed(x); });
+    nel.count.textContent = open || done ? String(open) : '';
+    nel.notesAlt.textContent = open ? 'Notes · ' + open : 'Notes';
+    nel.btn.setAttribute('aria-label', open ? 'Notes, ' + open + (done ? ' open' : '') : 'Notes');
+    nel.total.textContent = done ? open + ' open' : open ? String(open) : '';
+    nel.showRow.hidden = done === 0;
+    nel.show.checked = showAddressed;
+    nel.showText.textContent = 'Show addressed (' + done + ')';
+    nel.empty.textContent = done && !open ? (done === 1 ? 'The note here is addressed.' : 'All ' + done + ' notes here are addressed.') + ' Show addressed to see ' + (done === 1 ? 'it' : 'them') + (commenting ? ', or click the screen to leave another.' : ', or turn on comment mode to leave another.') : EMPTY_TEXT;
+    nel.empty.hidden = listed.length > 0;
+    nel.scroll.hidden = listed.length === 0;
     /* A snapshot can re-render the list under the viewer's focus: put it back on the same row. */
     var fa = document.activeElement;
     var fRow = fa && nel.list.contains(fa) ? fa.closest('.uh-note-row') : null;
@@ -4171,7 +4235,7 @@ window.ultrahandSetup = function (canvas) {
        notes span more than one. */
     var order = [], groups = {};
     function groupKey(note) { return (exploring ? (note.concept || '') + '\n' : '') + (note.screen || ''); }
-    notes.forEach(function (note) {
+    listed.forEach(function (note) {
       var k = groupKey(note);
       if (!groups[k]) { groups[k] = []; order.push(k); }
       groups[k].push(note);
@@ -4196,14 +4260,17 @@ window.ultrahandSetup = function (canvas) {
       nel.list.append(li);
     });
     /* With other people's notes in the list, Clear takes only this viewer's own. */
-    var own = notes.filter(mine).length;
-    var others = n - own;
+    var hiding = done && !showAddressed;
+    var own = listed.filter(mine).length;
+    var others = listed.length - own;
     if (fId) {
       var back = nel.list.querySelector('.uh-note-open[data-id="' + fId + '"]');
       if (back) (fDel ? back.nextElementSibling : back).focus({ preventScroll: true });
     }
-    nel.clear.textContent = others ? 'Clear mine' : 'Clear all';
-    nel.clear.title = others ? 'Delete your ' + own + (own === 1 ? ' note' : ' notes') + '; other people’s stay' : 'Delete every note';
+    /* Clear takes only what the list shows: hidden addressed notes stay. */
+    nel.clear.textContent = others ? (hiding ? 'Clear my open' : 'Clear mine') : hiding ? 'Clear open' : 'Clear all';
+    nel.clear.title = 'Delete ' + (others ? 'your ' : own === 1 ? 'the ' : hiding ? 'the ' : 'all ') + (own === 1 ? '' : own + ' ') + (hiding ? 'open ' : '') + (own === 1 ? 'note' : 'notes') +
+      (others ? '; other people’s stay' : '') + (hiding ? '; addressed notes stay' : '');
     nel.clear.hidden = own === 0;
     nel.clear.disabled = own === 0;
     /* Say where the notes are, from their real state, so the viewer knows what Claude can read. */
@@ -4241,6 +4308,12 @@ window.ultrahandSetup = function (canvas) {
     if (n.kind !== 'screen' && !commenting) setCommenting(true);
     openComposer(n, false);
   }
+  nel.show.addEventListener('change', function () {
+    showAddressed = nel.show.checked;
+    try { localStorage.setItem(SHOW_KEY, showAddressed ? '1' : '0'); } catch (err) { /* storage blocked */ }
+    renderNotesUI();
+    drawNotes();
+  });
   var notesMenu = disclosure(nel.menu, nel.btn,
     function () { return !nel.pop.hidden; },
     function (v) {
@@ -4252,9 +4325,10 @@ window.ultrahandSetup = function (canvas) {
     openComposer(baseNote('screen'), true);
   });
   nel.clear.addEventListener('click', function () {
-    var keep = notes.filter(function (x) { return !mine(x); });
+    var hiding = !showAddressed && notes.some(isAddressed);
+    var keep = notes.filter(function (x) { return !mine(x) || (hiding && isAddressed(x)); });
     var n = notes.length - keep.length;
-    removeWithUndo(keep, n === 1 ? '1 note cleared.' : (keep.length ? 'Your ' : 'All ') + n + ' notes cleared.');
+    removeWithUndo(keep, n === 1 ? '1 note cleared.' : (keep.length ? 'Your ' : 'All ') + n + (hiding ? ' open' : '') + ' notes cleared.');
     nel.undo.focus();
   });
   nel.saveNow.addEventListener('click', function () {
@@ -4345,7 +4419,9 @@ window.ultrahandSetup = function (canvas) {
       /* The viewer's notes (Comment mode), and the same as text for Claude. */
       get notes() { return JSON.parse(JSON.stringify(notes)); },
       notesText: function () {
-        return notes.map(function (n) { return describeNote(n).concat('Note: ' + n.text).join('\n'); }).join('\n\n');
+        return notes.map(function (n) {
+          return describeNote(n).concat('Note: ' + n.text, isAddressed(n) ? 'Addressed' + (n.reply ? ': ' + n.reply : '') : n.lastReply ? 'Reopened; last change: ' + n.lastReply : []).join('\n');
+        }).join('\n\n');
       },
       setStatusBar: function (tone) {
         st.statusTone = ['light', 'dark', 'hidden'].indexOf(tone) >= 0 ? tone : 'auto';
