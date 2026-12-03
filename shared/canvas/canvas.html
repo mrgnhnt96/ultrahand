@@ -542,6 +542,17 @@ body.uh-dragging .uh-host { pointer-events: none; }
 /* A frame scrolled part way up the stage keeps its label at the stage's top edge, over the
    frame, until the frame's bottom pushes it on (stickLabels); a shadow lifts it off the screen. */
 .uh-cell-label[data-stuck] { box-shadow: 0 2px 8px rgb(0 0 0 / 0.2); }
+/* A frame scrolled part way off the stage's left keeps its label at the stage's left edge,
+   over the part still in view (stickLabels). Like a narrow frame's label, it keeps to the
+   letter and name under 200px (one line, so it never grows taller than the room above
+   the frame), and under 120px to the letter, until the frame's right edge pushes it off. */
+.uh-cell-label[data-stuck-x] { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+.uh-cell-label[data-stuck-x="name"] .uh-cell-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uh-cell-label[data-stuck-x="name"] .uh-cell-pos, .uh-cell-label[data-stuck-x="key"] .uh-cell-pos,
+.uh-cell-label[data-stuck-x="key"] .uh-cell-name { display: none; }
+.uh-cell-label[data-stuck-x="name"] .uh-key, .uh-cell-label[data-stuck-x="key"] .uh-key { grid-row: auto; }
+/* A stuck label is flush with the stage's clipped edge: its focus ring goes inside it. */
+.uh-cell-label[data-stuck]:focus-visible, .uh-cell-label[data-stuck-x]:focus-visible { outline-offset: -3px; }
 /* Stuck, a label covers its frame's top strip: it keeps to the letter and name, and in
    comment mode a press there goes to the screen under it. */
 .uh-cell-label[data-stuck] .uh-cell-pos { display: none; }
@@ -4360,14 +4371,27 @@ window.ultrahandSetup = function (canvas) {
   }
   /* A label whose frame is scrolled part way up the stage (a column, or a row zoomed in)
      slides down with it, to stay at the stage's top edge over its frame, until the frame's
-     bottom pushes it on. CSS sticky can't do it: the frames are scaled by a transform. */
+     bottom pushes it on. A frame scrolled part way off the stage's left does the same
+     sideways: its label starts at the stage's left edge and covers only the part in view,
+     so its name stays readable, cut to the letter and name under 200px and to the letter
+     under 120px, until the frame's right edge pushes it off. CSS sticky can't do it: the
+     frames are scaled by a transform. */
+  var STUCK_KEY_W = 32;
   function stickLabels() {
     if (!exploring || !concepts[0].labelEl) return;
-    var stageTop = el.stage.getBoundingClientRect().top, top = stageTop, cover = 0;
+    var sr = el.stage.getBoundingClientRect(), stageTop = sr.top, top = stageTop, cover = 0;
+    var left = sr.left + el.stage.clientLeft;
     /* The comment hint hangs over the stage's top: a label sticks below it. */
     if (!nel.hint.hidden) top = Math.max(top, nel.hint.getBoundingClientRect().bottom);
     concepts.forEach(function (c) {
-      var shift = 0, cr = c.cell.getBoundingClientRect();
+      var cr = c.cell.getBoundingClientRect(), dx = 0;
+      if (comparing() && left > cr.left) dx = Math.max(0, Math.min(left - cr.left, cr.width - STUCK_KEY_W));
+      var w = cr.width - dx;
+      c.labelEl.style.left = dx ? dx / st.s + 'px' : '';
+      c.labelEl.style.width = dx ? w + 'px' : '';
+      if (dx) c.labelEl.setAttribute('data-stuck-x', w < 120 ? 'key' : w < 200 ? 'name' : '');
+      else c.labelEl.removeAttribute('data-stuck-x');
+      var shift = 0;
       if (comparing() && top > cr.top) {
         c.labelEl.setAttribute('data-stuck', '');
         var h = c.labelEl.getBoundingClientRect().height;
