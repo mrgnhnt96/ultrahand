@@ -1,6 +1,6 @@
 ---
 name: tablet
-description: Use only when the user asks to design a tablet UI screen or flow (split view, adaptive layouts, touch plus pointer), corrects one, says they left notes or comments on one, hands an approved one off to be built, or states a lasting design preference for a tablet app. Do not use for phone, desktop, or non-UI work.
+description: Use only when the user asks to design a tablet UI screen or flow (split view, adaptive layouts, touch plus pointer), corrects one, says they left notes or comments on one (or just "on the design", with no platform or link named), hands an approved one off to be built, or states a lasting design preference for a tablet app. Do not use for phone, desktop, or non-UI work.
 ---
 
 # ultrahand: tablet
@@ -269,8 +269,11 @@ End with the **Review** note: its scope, what's left and why, and what it cost.
 Tell the user they can mark up the design instead of sending screenshots: Comment (or `C`),
 click to drop a pin or drag to mark an area, then tell you they left notes. The notes save
 themselves to the artifact's database. When the user says they left notes or comments, read
-them yourself with `ArtifactData` (`list`, collection `uh-notes`, on the artifact's URL)
-instead of asking them to paste. Each note has its `text` and a `where` naming the screen,
+them yourself with `ArtifactData` (`list`, collection `uh-notes`, on the artifact's URL;
+with the claude-artifacts tools it's `db_list`) instead of asking them to paste. They are
+not the artifact's comment threads: `read_comments` comes back empty for them, so never
+report "no comments" from it. If the user names no design, run that list on their most
+recently changed designs, newest first, until one has notes newer than its last version. Each note has its `text` and a `where` naming the screen,
 state, frame size, element and selector: act on them as change requests, without asking for
 images. If the list comes back empty, the page may not have the `db` capability or the
 viewer couldn't write to it: ask them to check they're signed in.
