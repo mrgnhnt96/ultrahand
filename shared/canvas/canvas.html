@@ -3589,6 +3589,25 @@ window.ultrahandSetup = function (canvas) {
     else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); closeComposer(true, true); }
   });
 
+  /* In the compare view, the concept whose frame shows the most on the stage, if that isn't
+     the selected one: comments go to the concept being looked at. */
+  function conceptInView() {
+    if (!exploring || !comparing()) return null;
+    var r = el.stage.getBoundingClientRect(), best = sel, most = -1;
+    concepts.forEach(function (c) {
+      var b = c.cell.getBoundingClientRect();
+      var a = Math.max(0, Math.min(r.right, b.right) - Math.max(r.left, b.left)) * Math.max(0, Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top));
+      if (a > most || (a === most && c === sel)) { most = a; best = c; }
+    });
+    return most > 0 && best !== sel ? best : null;
+  }
+  /* Comment and C turn comment mode on for the concept in view: from the keyboard, the
+     outline would otherwise pan the stage away to the selected one. */
+  function toggleCommenting() {
+    var seen = !commenting && conceptInView();
+    if (seen) selectConcept(seen);
+    setCommenting(!commenting);
+  }
   function setCommenting(on) {
     commenting = !!on;
     document.body.classList.toggle('uh-commenting', commenting);
@@ -3623,7 +3642,7 @@ window.ultrahandSetup = function (canvas) {
     if (m !== modality) { modality = m; showHint(); }
   }, true);
   nel.comment.addEventListener('click', function (e) {
-    setCommenting(!commenting);
+    toggleCommenting();
     /* Pressed from the keyboard (no pointer, so no click count), it goes on to the layer, as C does. */
     if (commenting && e.detail === 0) { nel.layer.focus({ preventScroll: true }); showHint(); }
   });
@@ -3639,7 +3658,7 @@ window.ultrahandSetup = function (canvas) {
     var typing = t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]');
     if ((e.key === 'c' || e.key === 'C') && !typing && !inScreen(path) && !editing) {
       e.preventDefault();
-      setCommenting(!commenting);
+      toggleCommenting();
       /* From the keyboard, comment mode starts on the layer, where the arrows pick an element. */
       if (commenting) { nel.layer.focus({ preventScroll: true }); showHint(); }
     } else if (e.key === 'Escape' && sketch) {
