@@ -34,7 +34,7 @@ what you can confirm.
   `setTextScale(2)`, `setState('error')`, `navigate(id)`. Turn on **show tap targets** and
   read its result (`#uh-targets-result`), which counts targets under the platform minimum.
   Call `refresh()` after opening a sheet or menu so the count includes it. The canvas
-  README lists the toolbar's element ids. A prototype's stubs (no real network, no
+  README lists the dock's element ids. A prototype's stubs (no real network, no
   on-screen keyboard) go under *Not checked*, not in the findings. The hardware keyboard
   is real: drive every flow with it.
 - **Local canvas build** (an `index.html` from `build.mjs`) or any page you can open:

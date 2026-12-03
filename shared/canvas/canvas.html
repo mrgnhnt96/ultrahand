@@ -10,10 +10,10 @@
 <!-- ULTRAHAND:HEAD:BEGIN -->
 <!-- ULTRAHAND:HEAD:END -->
 <style>
-/* ultrahand canvas harness. Layout: a toolbar on top, a dotted stage below; the
-   device frame is the only object on the stage. Everything below styles the
-   harness chrome only. The designed screen lives in a shadow root and never
-   sees these rules. */
+/* ultrahand canvas harness. Layout: a dotted stage fills the window and a floating dock
+   sits over its bottom edge; the device frame is the only object on the stage. Everything
+   below styles the harness chrome only. The designed screen lives in a shadow root and
+   never sees these rules. */
 :root {
   --bg: #e9ecf1;
   --surface: #ffffff;
@@ -25,7 +25,7 @@
   --accent-ink: #ffffff;
   --warn: #a8500c;
   --danger: #c4362b;
-  --pin: #c2410c; --pin-ink: #c2410c;
+  --pin: #c2410c; --pin-ink: #b93c0a;
   /* Addressed notes: the same in both schemes, since pins sit on the design, not the chrome. */
   --pin-done: #5b6372;
   --dot: #c5cbd6;
@@ -55,8 +55,8 @@ html, body { height: 100%; }
 body {
   margin: 0;
   display: grid;
-  grid-template-rows: auto auto auto 1fr;
-  /* minmax(0, …) keeps a wide toolbar from widening the page, which pushed the frame off-centre. */
+  grid-template-rows: auto auto 1fr;
+  /* minmax(0, …) keeps a wide concept bar from widening the page, which pushed the frame off-centre. */
   grid-template-columns: minmax(0, 1fr);
   background: var(--bg);
   color: var(--ink);
@@ -65,38 +65,36 @@ body {
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* Toolbar. Three groups, in the same order on screen and for Tab (composition SEC-3):
-   Frame size (preset, W × H, size classes), Zoom (with the shortcuts and canvas settings
-   behind ?), and Preview (the screen's own settings, used less: the second row at full
-   width, a menu below 1024px). Selected states are a quiet fill; the accent marks only
-   Hit targets while its overlay is on (SEC-5). One UI font, 12px labels and 14px controls,
-   all 32px high (SCR-3, SEC-6). */
-.uh-bar {
+/* The chrome. The stage fills the window, and a floating dock sits bottom-centre over it,
+   in three groups, in the same order on screen and for Tab (composition SEC-3): the frame
+   (size icons, Rotate, the screen picker), the view (Zoom, Preview), and the comments (Comment
+   and its notes, then ?). Settings that are set rarely open in panels above the dock, and a
+   quiet readout in the stage's top-left corner says what is on show. Selected states are a
+   quiet fill; the accent marks only Hit targets while its overlay is on (SEC-5). One UI
+   font; dock controls are 32px high (SCR-3, SEC-6). */
+:root {
   --quiet: color-mix(in srgb, var(--ink) 11%, var(--surface));
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "frame . zoom" "row2 row2 row2";
-  align-items: center;
-  gap: 8px 32px;
-  padding: 8px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--line);
-  position: relative;
-  z-index: 2;
-  font-variant-numeric: tabular-nums;
+  --hover: color-mix(in srgb, var(--ink) 6%, var(--surface));
+  --shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 8px 24px rgb(16 24 40 / 0.12);
+}
+:root[data-theme="dark"] { --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.45); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px rgb(0 0 0 / 0.45); }
 }
 .uh-vh {
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
-.uh-group { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.uh-g-frame { grid-area: frame; }
-.uh-g-zoom { grid-area: zoom; }
-/* A fold is its group's controls; on narrow screens it becomes a popover behind its button. */
-.uh-fold { display: contents; }
-.uh-btn.uh-fold-btn { display: none; }
-.uh-lbl { font-size: 12px; color: var(--muted); }
-.uh-field { display: inline-flex; align-items: center; gap: 6px; }
+.uh-view { grid-row: 3; position: relative; min-height: 0; }
+.uh-mono { font-family: var(--font-mono); font-size: 13px; font-variant-numeric: tabular-nums; }
+kbd {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 4px;
+  border: 1px solid var(--field-line); border-bottom-width: 2px; border-radius: 4px;
+  background: var(--surface); color: var(--ink);
+  font: 500 11px/1 var(--font-mono); white-space: nowrap;
+}
+
+/* Shared button look (the comment box, the Notes panel, the concept bar, the banner). */
 .uh-btn {
   display: inline-flex;
   align-items: center;
@@ -112,155 +110,282 @@ button, input, select { font: inherit; color: inherit; }
 }
 .uh-btn:hover { border-color: var(--muted); }
 .uh-btn[aria-pressed="true"] { background: var(--quiet); }
-#uh-targets[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
-/* On the accent fill the accent focus ring would vanish, so it also gets an inner ring in
-   the ink colour (WCAG 2.4.7; aiming at the 3:1 of 2.4.13). */
-#uh-targets[aria-pressed="true"]:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-ink); }
-/* At a zoom limit − or + stays focusable (aria-disabled), so focus isn't dropped; presses are ignored. */
 .uh-btn[aria-disabled="true"] { color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: not-allowed; }
 .uh-btn[aria-disabled="true"]:hover { border-color: var(--line); }
-.uh-caret { font-size: 12px; color: var(--muted); }
-/* Comment and its notes are one split pill: the left half turns comment mode on and off,
-   the right half (the note count) opens the list. */
-.uh-split { display: flex; }
-.uh-split > #uh-comment { border-radius: 8px 0 0 8px; }
-.uh-split #uh-notes-btn { margin-left: -1px; padding: 0 8px; border-radius: 0 8px 8px 0; gap: 4px; }
-/* Only the pill's own two halves: a looser selector also caught the Notes panel's buttons,
-   and made each row's absolutely placed trash button relative on hover, under the row. */
-.uh-split > #uh-comment:hover, .uh-split > #uh-comment:focus-visible,
-.uh-split #uh-notes-btn:hover, .uh-split #uh-notes-btn:focus-visible { position: relative; z-index: 1; }
-.uh-notes-icon { display: none; }
-/* Comment mode changes what every click does, so its button carries the pin colour. */
-#uh-comment[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--pin); }
-.uh-field select, .uh-dim input {
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--field-line); /* 3.3:1 on --surface: a field's edge must read as one (WCAG 1.4.11) */
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-}
-.uh-field select:hover, .uh-dim input:hover { border-color: var(--muted); }
-.uh-presets select { width: 30ch; max-width: 100%; text-overflow: ellipsis; }
-.uh-dims { display: inline-flex; align-items: center; gap: 6px; }
-.uh-dim { display: inline-flex; align-items: center; gap: 4px; }
-.uh-dim input {
-  width: 7ch;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  -moz-appearance: textfield;
-  appearance: textfield;
-}
-.uh-dim input::-webkit-inner-spin-button, .uh-dim input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
-.uh-dim input:disabled { color: var(--muted); }
-.uh-times { color: var(--muted); }
-/* Status is plain text: it never looks like something to press (SEC-4). */
-.uh-class { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.uh-class-short { display: none; }
-/* Just above 1024px the first row has no room for "compact width · medium height": it
-   shortens to "compact · medium", with the full text in its title and for screen readers,
-   and the groups sit closer. */
-@media (min-width: 1024px) and (max-width: 1139px) {
-  .uh-bar { column-gap: 16px; }
-  .uh-class-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .uh-class-short { display: inline; }
-  /* If that's still too wide (a long preset name, the problems button), Frame size gives way
-     and the readout ellipsizes rather than running under Zoom. */
-  .uh-bar { grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; }
-  .uh-class { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-}
-.uh-flag { font-size: 12px; font-weight: 500; color: var(--warn); white-space: nowrap; }
-.uh-flag:empty { display: none; }
-/* Toggle pairs and the zoom controls: each is one Tab stop, arrows move inside (APG toolbar). */
+/* Segmented button rows outside the dock (the concept bar): one Tab stop, arrows move. */
 .uh-seg { display: inline-flex; align-items: center; gap: 4px; }
-.uh-zoom { display: inline-block; min-width: 5ch; text-align: center; font-variant-numeric: tabular-nums; transition: color 0.2s; }
-.uh-zoomwrap { display: contents; }
+
+/* ---------- Readout (the stage's top-left corner) ---------- */
+/* Status only, never a control's only home: what the frame is, what Preview has changed,
+   comment mode, a size limit hit, and the hit-target result. */
+.uh-readout {
+  position: absolute; top: 10px; left: 12px; right: 12px; z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px;
+  font-size: 12px; line-height: 16px; color: var(--muted);
+  pointer-events: none;
+}
+.uh-readout > span { padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, var(--bg) 88%, transparent); }
+.uh-readout > span:empty, .uh-readout > span[hidden] { display: none; }
+.uh-readout b { font-weight: 600; color: var(--ink); }
+.uh-readout .uh-mono { font-size: 12px; }
+#uh-flag { color: var(--warn); font-weight: 500; }
+#uh-targets-result { color: var(--accent); font-weight: 600; }
+#uh-targets-result[data-bad] { color: var(--warn); }
+#uh-readout-comment { color: var(--pin-ink); font-weight: 600; }
+
+/* ---------- Dock ---------- */
+.uh-dock {
+  position: absolute; left: 50%; bottom: 16px; z-index: 4;
+  transform: translateX(-50%);
+  display: flex; align-items: center; gap: 4px;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  border: 1px solid var(--line); border-radius: 14px;
+  background: var(--surface); box-shadow: var(--shadow);
+  white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.uh-grp { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.uh-sep { flex: none; width: 1px; height: 20px; margin: 0 6px; background: var(--line); }
+.uh-db {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; min-width: 32px; padding: 0 10px;
+  border: 1px solid transparent; border-radius: 8px;
+  background: none; color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.uh-db:hover { background: var(--hover); }
+.uh-db[aria-expanded="true"] { background: var(--quiet); }
+.uh-db[aria-disabled="true"] { color: var(--muted); opacity: 0.5; cursor: default; }
+.uh-db[aria-disabled="true"]:hover { background: none; }
+.uh-db.uh-ico { width: 32px; padding: 0; }
+.uh-icon-svg, .uh-db svg, .uh-sc svg, .uh-list svg, .uh-pop .uh-chip svg {
+  flex: none; width: 16px; height: 16px;
+  fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round;
+}
+svg text { fill: currentColor; stroke: none; font: 600 6.5px var(--font-ui); }
+svg .uh-fill { fill: currentColor; stroke: none; opacity: 0.35; }
+.uh-db svg.uh-caret, svg.uh-caret { width: 10px; height: 10px; color: var(--muted); stroke-width: 1.6; }
+
+/* A segmented control: frame sizes in the dock, State, Colors and Text size in Preview.
+   Selected = a quiet fill, a 1px field-line edge and a short ink bar; hover = fill only. */
+.uh-sc {
+  flex: none; display: inline-flex; align-items: center; gap: 2px;
+  height: 32px; padding: 1px;
+  border: 1px solid var(--line); border-radius: 8px;
+}
+.uh-sc > button {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 28px; min-width: 28px; padding: 0 6px;
+  border: 0; border-radius: 6px; background: none; color: var(--muted); cursor: pointer;
+}
+.uh-sc > button:hover { background: var(--hover); color: var(--ink); }
+.uh-sc > button:is([aria-checked="true"], [aria-pressed="true"]) {
+  background: var(--quiet); color: var(--ink); box-shadow: inset 0 0 0 1px var(--field-line);
+}
+.uh-sc > button:is([aria-checked="true"], [aria-pressed="true"])::after {
+  content: ""; position: absolute; left: 50%; bottom: 3px;
+  width: 10px; height: 2px; margin-left: -5px; border-radius: 1px; background: var(--ink);
+}
+.uh-sc > button[aria-expanded="true"] { background: var(--quiet); color: var(--ink); }
+.uh-sc > button:focus-visible { z-index: 1; }
+/* A preset's tag beside its icon when icons share a shape (S, M, L, or a width). */
+.uh-sc > button .uh-ptag { margin-left: -2px; font: 600 10px/1 var(--font-mono); letter-spacing: 0; }
+.uh-sc-split { flex: none; width: 1px; height: 16px; margin: 0 3px; background: var(--line); }
+
+/* The frame-size fold (below 640px): the current size's icon behind one button. */
+.uh-db.uh-size-btn { display: none; padding: 0 6px; gap: 4px; }
+
+/* The screen picker's button: "Group › Screen". */
+.uh-nav-btn { min-width: 0; flex: 0 1 auto; gap: 8px; padding: 0 8px 0 10px; }
+.uh-nav-t { display: inline-flex; gap: 4px; min-width: 0; max-width: 280px; }
+.uh-nav-key { flex: none; font-weight: 700; }
+.uh-nav-g, .uh-nav-gs { flex: none; color: var(--muted); }
+.uh-nav-g { overflow: hidden; text-overflow: ellipsis; }
+.uh-nav-v { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.uh-nav-ico { display: none; }
+
+/* Zoom and Preview pills, then Comment and its notes as one split pill. */
 #uh-zoom-sum { transition: color 0.2s; }
-/* A zoom key flashes the readout, so the change is seen where it's reported. */
-.uh-g-zoom[data-flash] :is(.uh-zoom, #uh-zoom-sum) { color: var(--accent); transition: none; }
-/* The result keeps its place while the overlay is off, so toggling it moves nothing. */
-.uh-result { display: inline-block; font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--muted); }
-.uh-result[hidden] { visibility: hidden; }
-.uh-result[data-bad] { color: var(--warn); }
-/* A copy of the result under its toggle in the Preview menu (below 1024px only). */
-.uh-result-echo { display: none; }
-.uh-targets-row { display: contents; }
-/* Go to, a group of its own: an Area picker (on pages whose screens fall into areas), the
-   Screen picker, Previous and Next, and where this screen is in the whole set. Below
-   1024px the pickers fold behind a button that shows the position, and Previous and Next
-   stay in the bar, so stepping never needs a menu open. */
-/* The second row: Go to, then Preview, a group gap apart. */
-/* A 24px gap (not 32) keeps Go to and Preview on one row at 1024px wide. */
-.uh-row2 { grid-area: row2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-width: 0; }
-.uh-g-nav { position: relative; }
-.uh-g-nav > .uh-lbl { white-space: nowrap; }
-.uh-g-nav select { height: 32px; max-width: 20ch; padding: 0 8px; border: 1px solid var(--field-line); border-radius: 8px; background: var(--surface); color: var(--ink); text-overflow: ellipsis; }
-.uh-g-nav select:hover { border-color: var(--muted); }
-/* Each picker carries its own label, shown where the pickers sit in a menu (the Go to fold,
-   the Preview menu); in the bar the group's "Go to" label serves both. */
-.uh-nav-pick { display: contents; }
-.uh-nav-pick[hidden] { display: none; }
-.uh-nav-pick > .uh-lbl { display: none; }
-#uh-nav-alt .uh-nav-pick:not([hidden]) { display: flex; flex: 1 1 100%; align-items: center; gap: 8px; }
-#uh-nav-alt .uh-nav-pick > .uh-lbl { display: inline; min-width: 6ch; }
-/* Fixed widths, so Previous and Next stay put as the Screen list changes with the area. */
-#uh-nav-group { width: 16ch; }
-#uh-nav { width: 18ch; }
-/* From 1024 to 1439px the hit-target result hangs from the bar's lower edge, under its
-   toggle, as it does in narrower windows, so a long result can't push Preview onto a
-   third row. (The group ends 8px above the bar's border.) */
-@media (min-width: 1024px) and (max-width: 1439px) {
-  .uh-g-preview { position: relative; }
-  .uh-result {
-    position: absolute; top: calc(100% + 9px); right: 0; z-index: 1;
-    padding: 3px 8px; border: 1px solid var(--line); border-top: 0; background: var(--surface);
-  }
-  .uh-result[hidden] { display: none; }
+/* A zoom key flashes the zoom, so the change is seen where it's reported. */
+#uh-zoom-btn[data-flash] #uh-zoom-sum, .uh-zoom-pop[data-flash] #uh-zoom { color: var(--accent); transition: none; }
+.uh-preview-btn { position: relative; padding: 0 8px; }
+.uh-preview-dot {
+  position: absolute; top: 5px; left: 21px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--ink); box-shadow: 0 0 0 2px var(--surface);
 }
-.uh-btn.uh-step { width: 32px; padding: 0; font-size: 16px; }
-.uh-navpos { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.uh-preview-btn { display: none; }
-.uh-preview-sum { overflow: hidden; text-overflow: ellipsis; }
-.uh-preview-menu { display: contents; }
-.uh-problems { display: none; color: var(--warn); }
+.uh-split { flex: none; display: inline-flex; height: 32px; border: 1px solid var(--line); border-radius: 8px; }
+.uh-split .uh-db { height: 30px; border: 0; }
+.uh-split #uh-comment { width: 34px; padding: 0; border-radius: 7px 0 0 7px; }
+.uh-split #uh-notes-btn { min-width: 30px; padding: 0 9px; border-left: 1px solid var(--line); border-radius: 0 7px 7px 0; }
+.uh-split .uh-db[aria-expanded="true"] { border-left: 1px solid var(--line); }
+/* Comment mode changes what every click does, so its button carries the pin colour. */
+#uh-comment[aria-pressed="true"] { color: var(--pin-ink); box-shadow: inset 0 0 0 2px var(--pin-ink); }
+#uh-comment[aria-pressed="true"]:focus-visible { outline-color: var(--pin-ink); }
+.uh-help-q { font-weight: 600; }
+.uh-problems { display: none; color: var(--warn); gap: 4px; }
 body[data-problems] .uh-problems { display: inline-flex; }
-/* Popovers: the Preview menu and folds (narrow windows) and the help panel. */
-.uh-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 16px;
-  z-index: 5;
-  max-width: calc(100% - 32px);
-  max-height: calc(100vh - 80px);
-  overflow: auto;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: 0 12px 32px rgb(0 0 0 / 0.25);
+
+/* The comment-mode hint, just above the dock. */
+/* An open panel sits where the hint would: the hint steps aside until it closes. */
+body[data-pop-open] .uh-comment-hint { display: none; }
+.uh-comment-hint {
+  position: absolute; left: 50%; bottom: calc(var(--uh-dock-space, 64px) + 8px); z-index: 4;
+  transform: translateX(-50%);
+  width: max-content; max-width: calc(100% - 32px);
+  padding: 4px 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); box-shadow: var(--shadow);
+  font-size: 12px; line-height: 1.35; color: var(--muted); text-align: center; text-wrap: balance;
 }
-/* At full width the Preview menu and folds are display: contents; nothing of the popover applies. */
-.uh-preview-menu.uh-pop, .uh-fold.uh-pop { overflow: visible; }
-.uh-keys { width: 36ch; }
-.uh-keys h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
-.uh-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; font-size: 12px; }
+
+/* ---------- Panels (open above the dock) ---------- */
+.uh-pop {
+  position: fixed; z-index: 8;
+  max-width: calc(100vw - 16px);
+  overflow: auto; overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--ink); box-shadow: var(--shadow);
+  white-space: normal;
+}
+.uh-pop h2, .uh-pop h3 { margin: 0 0 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.uh-chip {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface); color: var(--ink); cursor: pointer; white-space: nowrap;
+}
+.uh-chip:hover { background: var(--hover); }
+.uh-chip:is([aria-checked="true"], [aria-pressed="true"]) { position: relative; z-index: 1; background: var(--quiet); border-color: var(--field-line); font-weight: 500; }
+.uh-chip[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.uh-chip[aria-disabled="true"]:hover { background: var(--surface); }
+.uh-chip:focus-visible { z-index: 2; }
+.uh-pseg { display: inline-flex; }
+.uh-pseg .uh-chip { margin-left: -1px; border-radius: 0; }
+.uh-pseg .uh-chip:first-child { margin-left: 0; border-radius: 8px 0 0 8px; }
+.uh-pseg .uh-chip:last-child { border-radius: 0 8px 8px 0; }
+.uh-tick { flex: none; width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.uh-pseg .uh-tick { display: none; }
+.uh-pseg [aria-checked="true"] .uh-tick { display: block; }
+
+/* Zoom */
+.uh-zoom-pop { width: 232px; }
+.uh-zoom-step { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; gap: 8px; }
+.uh-zoom-step .uh-chip { padding: 0; }
+.uh-zoom { text-align: center; font-size: 16px; transition: color 0.2s; }
+.uh-zoom-row { display: flex; gap: 8px; margin-top: 8px; }
+.uh-zoom-row .uh-chip { flex: 1; }
+
+/* Preview: one row per setting, a muted label and one control. */
+.uh-preview-pop { width: max-content; }
+.uh-pv-rows { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 10px 16px; }
+.uh-pv-lbl { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.uh-pv-rows > .uh-sc { justify-self: start; }
+.uh-pv-rows .uh-sc > button { padding: 0 10px; font-size: 13px; line-height: 16px; }
+#uh-schemes > button { width: 36px; padding: 0; }
+.uh-switch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.uh-switch {
+  display: inline-flex; align-items: center; gap: 10px; height: 32px; padding: 0 12px 0 6px;
+  border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer;
+}
+.uh-switch:hover { background: var(--hover); border-color: var(--field-line); }
+.uh-track { position: relative; width: 28px; height: 16px; border-radius: 8px; background: var(--field-line); }
+.uh-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--surface); transition: transform 0.12s;
+}
+.uh-switch[aria-pressed="true"] { border-color: var(--accent); }
+.uh-switch[aria-pressed="true"] .uh-track { background: var(--accent); }
+.uh-switch[aria-pressed="true"] .uh-track::after { transform: translateX(12px); background: var(--accent-ink); }
+.uh-result-echo { font-size: 12px; font-weight: 600; color: var(--accent); }
+.uh-result-echo[data-bad] { color: var(--warn); }
+#uh-preview-reset { margin-left: auto; }
+
+/* Frame-size lists: a group's sizes, and every size in the fold. */
+.uh-list-pop { width: max-content; min-width: 220px; padding: 4px; }
+.uh-list { display: flex; flex-direction: column; }
+.uh-list h3 { margin: 6px 8px 2px; }
+.uh-list [role="radio"] {
+  display: grid; grid-template-columns: 16px 1fr auto 12px; align-items: center; gap: 8px;
+  width: 100%; height: 30px; padding: 0 8px;
+  border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; cursor: pointer;
+}
+.uh-list [role="radio"]:hover { background: var(--hover); }
+.uh-list [role="radio"][aria-checked="true"] { background: var(--quiet); box-shadow: inset 0 0 0 1px var(--field-line); font-weight: 500; }
+.uh-list .uh-dim { color: var(--muted); font-size: 12px; font-weight: 400; }
+.uh-list .uh-tick { visibility: hidden; }
+.uh-list [aria-checked="true"] .uh-tick { visibility: visible; }
+.uh-list-foot { display: flex; gap: 2px; margin-top: 2px; padding-top: 2px; border-top: 1px solid var(--line); }
+.uh-list-foot .uh-db { flex: 1; height: 30px; justify-content: flex-start; padding: 0 8px; font-size: 13px; }
+
+/* The screen picker: a filter, then groups on the left and that group's screens. */
+.uh-picker { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.uh-pk-search { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); }
+.uh-pk-search svg { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--muted); stroke-width: 1.6; stroke-linecap: round; }
+.uh-pk-search input { flex: 1; min-width: 0; height: 32px; border: 0; background: transparent; color: var(--ink); font-size: 14px; outline: none; }
+.uh-pk-search input::placeholder { color: var(--muted); }
+.uh-pk-search:has(input:focus-visible) { box-shadow: inset 0 -2px 0 var(--accent); }
+.uh-pk-count { flex: none; font-size: 12px; color: var(--muted); }
+.uh-pk-panes { flex: 1 1 auto; display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 0; }
+.uh-picker[data-single] .uh-pk-panes { grid-template-columns: minmax(0, 1fr); }
+.uh-picker[data-single] .uh-pk-groups { display: none; }
+.uh-pk-pane { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 6px; }
+.uh-pk-groups { border-right: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 2.5%, var(--surface)); }
+.uh-pk-h { margin: 0; padding: 4px 8px 6px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
+.uh-pk-opt {
+  display: grid; align-items: center; gap: 8px;
+  width: 100%; min-height: 32px; padding: 4px 8px;
+  border: 0; border-radius: 6px; background: none; color: var(--ink); text-align: left; cursor: pointer;
+}
+.uh-pk-groups .uh-pk-opt { grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }
+/* The group name ellipsizes before it reaches its count. */
+.uh-pk-groups .uh-pk-opt > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.uh-pk-screens .uh-pk-opt { grid-template-columns: 12px minmax(0, 1fr); }
+.uh-pk-opt:hover { background: var(--hover); }
+.uh-pk-groups .uh-pk-opt[aria-selected="true"] { background: var(--quiet); font-weight: 500; }
+.uh-pk-opt[aria-current="true"] { font-weight: 600; }
+.uh-pk-opt .uh-tick { visibility: hidden; }
+.uh-pk-opt[aria-current="true"] .uh-tick { visibility: visible; }
+.uh-pk-n { color: var(--muted); font-size: 12px; font-weight: 400; }
+.uh-pk-here { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--ink); vertical-align: middle; }
+.uh-pk-opt mark { border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); color: inherit; }
+.uh-pk-empty { padding: 12px 8px; font-size: 13px; color: var(--muted); }
+/* Nothing matches: one message across the panel, with a way back. */
+.uh-picker[data-empty] .uh-pk-panes { grid-template-columns: minmax(0, 1fr); }
+.uh-picker[data-empty] .uh-pk-groups, .uh-picker[data-empty] #uh-nav-sh { display: none; }
+.uh-pk-clear { margin-left: 4px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Help: the shortcuts, then the canvas's own colors. */
+.uh-keys { width: 440px; }
+.uh-keys h2 { font-size: 13px; font-weight: 600; color: var(--ink); }
+.uh-keys h2:focus { outline: none; }
+.uh-keys dl { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 8px 12px; margin: 0 0 12px; font-size: 13px; line-height: 20px; }
 .uh-keys dt { color: var(--muted); }
-.uh-keys dd { margin: 0; }
-.uh-keys-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
-.uh-keys kbd { padding: 0 4px; border: 1px solid var(--line); border-radius: 4px; font: 12px var(--font-ui); white-space: nowrap; }
-.uh-keys-canvas { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.uh-keys dd { margin: 0; color: var(--ink); }
+.uh-keys dd kbd { margin: 0 1px; }
+.uh-keys .uh-or { padding: 0 2px; color: var(--muted); font-size: 12px; }
+.uh-keys-note { margin: 0 0 12px; font-size: 12px; color: var(--muted); }
+.uh-keys-foot { padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* ---------- Tooltips ---------- */
+.uh-tip {
+  position: fixed; z-index: 20; max-width: 280px;
+  padding: 6px 8px; border-radius: 6px;
+  background: var(--ink); color: var(--surface); box-shadow: 0 4px 12px rgb(0 0 0 / 0.25);
+  font-size: 12px; line-height: 16px; white-space: normal;
+}
+.uh-tip-row { display: flex; align-items: center; gap: 8px; }
+.uh-tip-sub { margin-top: 2px; opacity: 0.8; }
+.uh-tip kbd { height: 16px; border-color: color-mix(in srgb, currentColor 40%, transparent); border-bottom-width: 1px; background: transparent; color: inherit; }
+.uh-tip-keys { display: inline-flex; gap: 3px; margin-inline-start: auto; }
 body.uh-space .uh-stage { cursor: grab; }
 body.uh-space .uh-host, body.uh-panning .uh-host { pointer-events: none; }
 body.uh-panning, body.uh-panning * { cursor: grabbing !important; user-select: none !important; }
-
 /* Stage */
-.uh-bar { grid-row: 1; }
 .uh-stage:focus:not(:focus-visible) { outline: none; }
 .uh-stage:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .uh-stage {
-  grid-row: 4;
-  position: relative;
-  min-height: 0;
+  position: absolute;
+  inset: 0;
   overflow: auto;
   display: flex;
   padding: 16px;
@@ -501,13 +626,22 @@ body.uh-dragging .uh-host { pointer-events: none; }
    grips, so they stay readable at any zoom. */
 .uh-concepts {
   --quiet: color-mix(in srgb, var(--ink) 11%, var(--surface));
-  grid-row: 2; position: relative; z-index: 1;
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px;
-  padding: 6px 16px;
+  grid-row: 1; position: relative; z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px;
+  padding: 4px 16px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .uh-concepts[hidden] { display: none; }
+.uh-concepts .uh-btn { height: 30px; }
+/* A blueprint says so at the top of the stage: layout and real words in grey, not the final look. */
+.uh-bp { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; color: var(--muted); }
+.uh-bp[hidden] { display: none; }
+.uh-bp-tag {
+  padding: 1px 8px; border: 1px dashed var(--muted); border-radius: 4px;
+  font: 700 12px/1.4 var(--font-ui); letter-spacing: 0.04em; text-transform: uppercase; color: var(--ink);
+}
+#uh-concept-btns:empty { display: none; }
 .uh-concepts .uh-seg { flex-wrap: wrap; }
 .uh-concept-btn { max-width: 18em; }
 .uh-concept-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -581,10 +715,11 @@ body.uh-space .uh-shield, body.uh-panning .uh-shield, body.uh-dragging .uh-shiel
 .uh-notes-faint .uh-pin { pointer-events: auto; }
 body.uh-space .uh-notes-faint .uh-pin, body.uh-panning .uh-notes-faint .uh-pin, body.uh-dragging .uh-notes-faint .uh-pin { pointer-events: none; }
 @media (max-width: 599px) {
-  .uh-concepts { padding: 6px 8px; gap: 4px 8px; }
+  .uh-concepts { padding: 4px 8px; gap: 4px 8px; }
+  .uh-concepts[data-blueprint] .uh-concept-pos { display: none; }
   .uh-concept-btn { max-width: 10em; }
 }
-/* A short window keeps the bar to one row that scrolls sideways; each button's title
+/* A short window keeps the bar to one row that scrolls sideways; each button's tooltip
    still gives the position. A faded edge shows there's more, and the focused or selected
    button is scrolled into view. */
 @media (max-height: 479px) {
@@ -597,9 +732,9 @@ body.uh-space .uh-notes-faint .uh-pin, body.uh-panning .uh-notes-faint .uh-pin, 
   .uh-seg[data-more="both"] { mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent); }
 }
 
-/* Errors sit in the page flow between the toolbar and the stage, so they cover nothing. */
+/* Errors sit in the page flow above the stage, so they cover nothing. */
 .uh-error {
-  grid-row: 3;
+  grid-row: 2;
   display: flex;
   align-items: flex-start;
   gap: 12px;
@@ -615,7 +750,7 @@ body.uh-space .uh-notes-faint .uh-pin, body.uh-panning .uh-notes-faint .uh-pin, 
 }
 .uh-error strong { color: var(--warn); }
 /* A config that doesn't parse leaves nothing to show but the problem. */
-body[data-broken] .uh-bar, body[data-broken] .uh-concepts, body[data-broken] .uh-stage, body[data-broken] .uh-error-dismiss { display: none; }
+body[data-broken] .uh-view, body[data-broken] .uh-concepts, body[data-broken] .uh-error-dismiss { display: none; }
 
 /* Notes. Comment mode lets the viewer pin a comment to a point (click) or an area (drag)
    of the screen, so feedback names the spot instead of needing a screenshot. The layer
@@ -676,14 +811,6 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 .uh-target.uh-hover { border-width: calc(1px / var(--s)); }
 /* From the keyboard, the element Enter would pin to: solid, so it reads as the one chosen. */
 .uh-target.uh-aim { border-style: solid; }
-.uh-comment-hint {
-  position: absolute; top: 100%; left: 16px; right: 16px; z-index: 1;
-  width: fit-content; margin-inline: auto;
-  padding: 3px 10px;
-  border: 1px solid var(--line); border-top: 0; border-radius: 0 0 8px 8px;
-  background: var(--surface);
-  font-size: 12px; line-height: 1.35; color: var(--muted); text-align: center; text-wrap: balance;
-}
 .uh-btn.uh-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 .uh-btn.uh-primary:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-ink); }
 .uh-btn:disabled { color: color-mix(in srgb, var(--ink) 40%, transparent); cursor: not-allowed; }
@@ -759,9 +886,13 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 .uh-badge[data-addressed] { background: var(--pin-done); }
 #uh-notes-count:not(:empty) { min-width: 2ch; text-align: center; }
 .uh-note-row[data-addressed] .uh-note-text { color: var(--muted); }
-.uh-notes-show { display: flex; align-items: center; gap: 8px; padding: 0 14px 8px; font-size: 12px; color: var(--muted); cursor: pointer; }
+.uh-notes-show { display: flex; padding: 0 14px 8px; }
 .uh-notes-show[hidden] { display: none; }
-.uh-notes-show input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* A quiet switch: Hit targets is the canvas's only accent control. */
+.uh-notes-show .uh-switch { height: 28px; padding: 0 8px; font-size: 12px; color: var(--muted); }
+.uh-notes-show .uh-switch[aria-pressed="true"] { color: var(--ink); border-color: var(--field-line); }
+.uh-notes-show .uh-switch[aria-pressed="true"] .uh-track { background: var(--ink); }
+.uh-notes-show .uh-switch[aria-pressed="true"] .uh-track::after { background: var(--surface); }
 .uh-note-text {
   font-size: 14px; line-height: 1.4;
   overflow-wrap: anywhere; white-space: pre-wrap;
@@ -849,141 +980,55 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 .uh-btn.uh-danger:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 @media (prefers-reduced-motion: reduce) { .uh-composer, .uh-notes-pop.uh-pop { animation: none; transition: none; } .uh-note-del { transition: none; } }
 
-/* Below 1024px: one row (48px) of Frame size, Zoom and help, and the Preview menu, whose
-   button names the settings that differ from the defaults. Status that would add a row
-   (the size limit, the hit-target result) hangs from the bar's lower edge instead. */
-@media (max-width: 1023px) {
-  .uh-bar { display: flex; gap: 12px; }
-  .uh-row2 { display: contents; }
-  .uh-g-frame { flex: 1 1 auto; }
-  .uh-presets { flex: 1 1 auto; min-width: 9ch; }
-  .uh-presets select { width: 100%; }
-  .uh-class { display: none; }
-  .uh-flag, .uh-result {
-    position: absolute; top: 100%; z-index: 1;
-    padding: 3px 8px; border: 1px solid var(--line); border-top: 0; background: var(--surface);
-  }
-  .uh-flag { left: 16px; }
-  .uh-result { right: 16px; }
-  .uh-result[hidden] { display: none; }
-  .uh-g-zoom { flex: none; }
-  /* The Preview group shrinks with the Size picker (its label ellipsizes), but never below
-     its button, which would then spill past the bar's edge. */
-  .uh-g-preview { flex: 0 1 auto; min-width: 6.5em; }
-  /* Comment shortens to its icon here, which makes room for the Go to pill. */
-  #uh-comment .uh-long { display: none; }
-  #uh-comment .uh-short { display: inline; }
-  #uh-comment { padding: 0 8px; }
-  .uh-g-nav { flex: none; gap: 0; }
-  .uh-g-nav > .uh-lbl, .uh-navpos { display: none; }
-  /* One pill: the position (opens the pickers), then Previous and Next. */
-  .uh-g-nav .uh-seg { gap: 0; }
-  .uh-g-nav .uh-btn.uh-fold-btn { border-radius: 8px 0 0 8px; padding: 0 8px; }
-  #uh-nav-prev { margin-left: -1px; border-radius: 0; }
-  #uh-nav-next { margin-left: -1px; border-radius: 0 8px 8px 0; }
-  .uh-g-nav .uh-btn:hover, .uh-g-nav .uh-btn:focus-visible { position: relative; z-index: 1; }
-  .uh-g-nav .uh-btn.uh-fold-btn { display: inline-flex; }
-  .uh-g-nav .uh-fold { display: none; }
-  .uh-g-nav[data-open] .uh-fold { display: grid; gap: 10px; justify-items: start; left: auto; right: 0; width: max-content; max-width: calc(100vw - 16px); }
-  .uh-g-nav[data-open] .uh-fold select { max-width: 100%; }
-  #uh-nav-fold .uh-nav-pick:not([hidden]) { display: grid; gap: 4px; }
-  #uh-nav-fold .uh-nav-pick > .uh-lbl { display: inline; }
-  .uh-preview-btn { display: inline-flex; min-width: 6.5em; max-width: 26ch; }
-  .uh-preview-menu { display: none; }
-  .uh-preview-menu.uh-pop { width: 280px; overflow: auto; }
-  .uh-g-preview[data-open] .uh-preview-menu { display: grid; gap: 10px; justify-items: start; }
-  /* An open menu covers the hanging result, so the menu shows a copy under the toggle;
-     the original stays the live region. The menu never moves when the result appears. */
-  .uh-targets-row { display: flex; align-items: center; gap: 8px; }
-  .uh-result.uh-result-echo { position: static; padding: 0; border: 0; background: none; }
-  .uh-g-preview[data-open] .uh-result-echo:not([hidden]) { display: inline-block; }
-  .uh-g-preview[data-open] > .uh-result { opacity: 0; }
+/* ---------- Narrower windows (down to 320px, a 1280px window at 400% page zoom) ---------- */
+@media (max-width: 999px) {
+  .uh-nav-t { max-width: 180px; }
 }
 @media (max-width: 799px) {
-  .uh-presets .uh-lbl, .uh-dim .uh-lbl { display: none; }
-  .uh-dims { gap: 4px; }
+  .uh-sep { margin: 0 2px; }
+  .uh-db { padding: 0 8px; }
+  /* The group cut to about 8ch, so the screen's own name keeps the room. */
+  .uh-nav-t { max-width: none; }
+  .uh-nav-g { flex: 0 1 auto; min-width: 0; max-width: 8ch; }
+  .uh-nav-v { max-width: 110px; }
 }
-.uh-short { display: none; }
-.uh-notes-alt, .uh-nav-alt { display: none; }
-/* Narrower: the zoom controls fold behind a button that shows the zoom, and Comment
-   shortens to an icon. */
-@media (max-width: 959px) {
-  .uh-g-zoom .uh-long { display: none; }
-  .uh-g-zoom .uh-short { display: inline; }
-  #uh-comment { padding: 0 8px; }
-  .uh-g-zoom .uh-btn.uh-fold-btn { display: inline-flex; }
-  .uh-g-zoom .uh-fold { display: none; }
-  .uh-zoomwrap[data-open] .uh-fold { display: flex; }
-  .uh-btn.uh-step { width: 28px; }
+@media (max-width: 699px) {
+  .uh-dock { gap: 2px; padding: 4px; }
+  .uh-grp { gap: 2px; }
+  .uh-db { padding: 0 6px; }
+  /* Rotate that can't turn this frame leaves the bar; the fold's Rotate still says why. */
+  #uh-rotate[aria-disabled="true"] { display: none; }
 }
-/* From 640 to 679px, and below 560px, Previous and Next move from the bar into the fold,
-   after the pickers (placeNav moves them). From 560 to 639px Frame size has folded, which
-   leaves room for them in the bar again, even with the problems button showing. */
-@media (min-width: 640px) and (max-width: 679px), (max-width: 559px) {
-  .uh-g-nav .uh-btn.uh-fold-btn { border-radius: 8px; }
-  #uh-nav-fold .uh-seg, #uh-nav-alt .uh-seg { gap: 4px; }
-  #uh-nav-fold #uh-nav-prev, #uh-nav-fold #uh-nav-next, #uh-nav-alt #uh-nav-prev, #uh-nav-alt #uh-nav-next { margin: 0; border-radius: 8px; width: 32px; }
-}
-/* Narrowest (to 320px, a 1280px window at 400% page zoom): one 44px row. The frame size
-   folds behind a button that shows it; the hit-target result still hangs below the bar. */
 @media (max-width: 639px) {
-  .uh-bar { gap: 6px; padding: 6px 8px; }
-  .uh-g-frame { flex: none; }
-  .uh-g-frame .uh-btn.uh-fold-btn { display: inline-flex; }
-  .uh-g-frame .uh-fold { display: none; }
-  .uh-g-frame[data-open] .uh-fold { display: grid; gap: 10px; justify-items: start; left: 8px; right: auto; width: 280px; }
-  .uh-g-frame[data-open] .uh-presets { width: 100%; }
-  .uh-g-frame[data-open] .uh-class { display: inline; }
-  .uh-group { gap: 6px; }
-  .uh-g-preview { flex: 1 1 auto; justify-content: flex-end; }
-  .uh-preview-btn { padding: 0 8px; }
-  .uh-pop { right: 8px; max-width: calc(100% - 16px); }
-  .uh-flag { left: 8px; }
-  .uh-result { right: 8px; max-width: calc(100% - 16px); overflow: hidden; text-overflow: ellipsis; }
+  /* The size icons, Rotate and ? fold behind one button that shows the current size's icon. */
+  .uh-db.uh-size-btn { display: inline-flex; }
+  #uh-presets, #uh-rotate, #uh-help-btn { display: none; }
+  /* The screen button keeps an icon and its caret; the name is in its tooltip and label. */
+  .uh-nav-btn { gap: 4px; padding: 0 6px; }
+  .uh-nav-t { display: none; }
+  .uh-nav-ico { display: block; }
+  .uh-readout .uh-class-wrap { display: none; }
+  .uh-pk-panes { grid-template-columns: minmax(96px, 38%) minmax(0, 1fr); }
+  .uh-keys dl { grid-template-columns: minmax(0, 1fr); gap: 0 12px; }
+  .uh-keys dd { margin-bottom: 8px; }
 }
-/* From 640 to 759px the problems button leaves no room for W × H beside Zoom, so while it
-   shows, Frame size folds as it does below 640px. */
-@media (min-width: 640px) and (max-width: 759px) {
-  body[data-problems] .uh-g-frame { flex: none; }
-  body[data-problems] .uh-g-frame .uh-btn.uh-fold-btn { display: inline-flex; }
-  body[data-problems] .uh-g-frame .uh-fold { display: none; }
-  body[data-problems] .uh-g-frame[data-open] .uh-fold { display: grid; gap: 10px; justify-items: start; left: 8px; right: auto; width: 280px; }
-  body[data-problems] .uh-g-frame[data-open] .uh-presets { width: 100%; }
-  body[data-problems] .uh-g-frame[data-open] .uh-class { display: inline; }
+@media (max-width: 479px) {
+  .uh-sep { margin: 0 1px; }
+  .uh-db { padding: 0 5px; gap: 4px; }
+  .uh-split #uh-comment { width: 30px; }
+  .uh-split #uh-notes-btn { padding: 0 7px; min-width: 26px; }
+  .uh-readout { left: 8px; right: 8px; top: 8px; }
 }
-/* Below 1140px the problems button keeps just a warning sign and the count, so it fits beside
-   the rest of the bar; its name stays "3 problems". */
-@media (max-width: 1139px) {
-  .uh-problems-word { display: none; }
-  .uh-problems::before { content: '\26A0\FE0E' / ''; margin-right: 4px; }
+/* Narrow panels: each Preview label sits above its control, and a long State list stacks. */
+@media (max-width: 539px) {
+  .uh-pv-rows { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .uh-pv-rows > .uh-sc, .uh-pv-rows > .uh-switch-row { margin-bottom: 8px; }
+  #uh-states { flex-direction: column; align-items: stretch; height: auto; justify-self: stretch; }
+  #uh-states > button { justify-content: flex-start; width: 100%; padding-left: 14px; }
+  #uh-states > button[aria-checked="true"]::after { left: 4px; top: 50%; bottom: auto; width: 2px; height: 12px; margin: -6px 0 0; }
 }
-/* The Go to pill drops its caret to make room: under 600px while the problems button shows,
-   under 500px always. */
-@media (max-width: 599px) {
-  body[data-problems] .uh-g-nav .uh-fold-btn .uh-caret { display: none; }
-}
-@media (max-width: 499px) {
-  .uh-g-nav .uh-fold-btn .uh-caret { display: none; }
-}
-/* Under 450px the Go to pill no longer fits beside the rest, so Go to moves into the
-   Preview menu: placeNav moves its pickers and Previous and Next there. */
-@media (max-width: 449px) {
-  .uh-g-nav { display: none; }
-  .uh-g-preview[data-open] .uh-nav-alt:not([hidden]) { display: flex; flex-wrap: wrap; }
-  .uh-nav-alt .uh-navpos { display: inline; }
-}
-/* Narrowest of all (under 400px): Notes moves into the Preview menu; the Comment toggle
-   stays in the bar, since it's the one used most. */
-@media (max-width: 399px) {
-  #uh-notes-btn { display: none; }
-  .uh-split > #uh-comment { border-radius: 8px; }
-  .uh-bar { gap: 4px; }
-  .uh-group { gap: 4px; }
-  .uh-preview-btn { min-width: 0; padding: 0 6px; }
-  .uh-g-preview { min-width: 0; }
-  .uh-bar { padding: 6px; }
-  .uh-bar .uh-fold-btn { padding: 0 6px; gap: 4px; }
-  .uh-g-preview[data-open] .uh-notes-alt { display: inline-flex; }
+@media (max-height: 559px) {
+  .uh-dock { bottom: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .uh-toast, .uh-zoom { transition: none; }
@@ -991,126 +1036,12 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 </style>
 </head>
 <body>
-<header class="uh-bar" id="uh-bar" aria-label="Canvas">
-  <div class="uh-id uh-vh">
-    <span id="uh-platform">Canvas</span>
-    <h1 id="uh-title">Untitled screen</h1>
-  </div>
-  <div class="uh-group uh-g-frame" id="uh-g-frame">
-    <button class="uh-btn uh-fold-btn" type="button" id="uh-size-btn" aria-expanded="false" aria-controls="uh-size-fold"><span id="uh-size-sum"></span> <span class="uh-caret" aria-hidden="true">▾</span></button>
-    <div class="uh-fold uh-pop" id="uh-size-fold" role="group" aria-label="Frame size">
-      <label class="uh-field uh-presets" id="uh-presets-wrap" for="uh-presets"><span class="uh-lbl">Size</span><select id="uh-presets"></select></label>
-      <span class="uh-dims" role="group" aria-label="Screen size">
-        <label class="uh-dim" for="uh-w"><span class="uh-lbl">W</span><input id="uh-w" type="number" inputmode="numeric" step="1" aria-label="Width"></label>
-        <span class="uh-times" aria-hidden="true">×</span>
-        <label class="uh-dim" for="uh-h"><span class="uh-lbl">H</span><input id="uh-h" type="number" inputmode="numeric" step="1" aria-label="Height"></label>
-      </span>
-      <span class="uh-class" id="uh-class"><span class="uh-class-long" id="uh-class-long"></span><span class="uh-class-short" id="uh-class-short" aria-hidden="true"></span></span>
-    </div>
-    <span class="uh-flag" id="uh-flag" role="status"></span>
-  </div>
-  <div class="uh-group uh-g-zoom" id="uh-g-zoom">
-    <div class="uh-zoomwrap" id="uh-zoomwrap">
-    <button class="uh-btn uh-fold-btn" type="button" id="uh-zoom-btn" aria-expanded="false" aria-controls="uh-zoom-fold" title="Zoom"><span id="uh-zoom-sum"></span> <span class="uh-caret" aria-hidden="true">▾</span></button>
-    <div class="uh-fold uh-pop" id="uh-zoom-fold">
-      <div class="uh-seg uh-zoomgroup" role="group" aria-label="Zoom">
-        <button class="uh-btn" type="button" id="uh-zoom-out" aria-label="Zoom out" title="Zoom out (Ctrl or ⌘ −)">−</button>
-        <span class="uh-zoom" id="uh-zoom" aria-hidden="true" title="Current zoom. Ctrl or ⌘ and scroll, or pinch, zooms at the pointer; Space and drag pans"></span>
-        <button class="uh-btn" type="button" id="uh-zoom-in" aria-label="Zoom in" title="Zoom in (Ctrl or ⌘ =)">+</button>
-        <button class="uh-btn" type="button" data-zoom="fit" title="Fit the frame in view (Ctrl or ⌘ Shift 1)">Fit</button>
-        <button class="uh-btn" type="button" data-zoom="1" title="Actual size (Ctrl or ⌘ 0)">100%</button>
-      </div>
-    </div>
-    </div>
-    <span class="uh-vh" id="uh-zoom-live" role="status"></span>
-    <span class="uh-vh" id="uh-nav-live" role="status"></span>
-    <button class="uh-btn uh-problems" type="button" id="uh-problems" title="Show the canvas problems again"></button>
-    <div class="uh-split" role="group" aria-label="Comments">
-    <button class="uh-btn" type="button" id="uh-comment" aria-pressed="false" aria-label="Comment" title="Comment on the design (C): click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter"><span class="uh-long">Comment</span><svg class="uh-short" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
-    <div class="uh-notes-menu" id="uh-notes-menu">
-      <button class="uh-btn" type="button" id="uh-notes-btn" aria-expanded="false" aria-controls="uh-notes-pop" title="Your notes on this design"><svg class="uh-notes-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span id="uh-notes-count" aria-hidden="true"></span><span class="uh-caret" aria-hidden="true">▾</span></button>
-      <div class="uh-pop uh-notes-pop" id="uh-notes-pop" role="group" aria-labelledby="uh-notes-title" hidden>
-        <div class="uh-notes-head">
-          <h2 id="uh-notes-title">Notes <span class="uh-notes-total" id="uh-notes-total"></span></h2>
-          <button class="uh-btn uh-ghost uh-icon" type="button" id="uh-note-screen" aria-label="Add a note about the whole screen" title="Add a note about the whole screen, without a pin"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-          <button class="uh-btn uh-ghost uh-danger uh-small" type="button" id="uh-notes-clear">Clear all</button>
-        </div>
-        <label class="uh-notes-show" id="uh-notes-show-row" hidden><input type="checkbox" id="uh-notes-show"><span id="uh-notes-show-text">Show addressed</span></label>
-        <p class="uh-notes-empty" id="uh-notes-empty">No notes yet. Turn on comment mode, then click the screen to drop a pin or drag to mark an area.</p>
-        <div class="uh-note-scroll" id="uh-note-scroll"><ol class="uh-note-list" id="uh-note-list"></ol></div>
-        <div class="uh-notes-msg"><p class="uh-notes-status" id="uh-notes-status" role="status"></p><button class="uh-btn uh-ghost uh-small" type="button" id="uh-notes-undo" hidden>Undo</button></div>
-        <div class="uh-notes-foot" id="uh-notes-foot" hidden><p class="uh-notes-where" id="uh-notes-where"></p><button class="uh-btn uh-ghost uh-small" type="button" id="uh-notes-save" hidden>Save now</button></div>
-      </div>
-    </div>
-    </div>
-    <span class="uh-comment-hint" id="uh-comment-hint" hidden>Click to drop a pin · drag to mark an area · Esc to stop</span>
-    <span class="uh-vh" id="uh-aim-live" role="status"></span>
-    <div class="uh-help">
-      <button class="uh-btn" type="button" id="uh-help-btn" aria-expanded="false" aria-controls="uh-keys" aria-label="Shortcuts and canvas settings" title="Shortcuts and canvas settings (?)">?</button>
-      <div class="uh-keys uh-pop" id="uh-keys" role="group" aria-labelledby="uh-keys-title" hidden>
-        <h2 id="uh-keys-title">Shortcuts</h2>
-        <dl>
-          <dt>Pan</dt><dd>Scroll (<kbd>Shift</kbd> + scroll goes sideways), <kbd>Space</kbd> + drag, or drag with the middle button</dd>
-          <dt>Zoom</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + scroll, or pinch, over the canvas</dd>
-          <dt>Zoom step</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>=</kbd> and <kbd>−</kbd></dd>
-          <dt>100%</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>0</kbd></dd>
-          <dt>Fit</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Shift</kbd> <kbd>1</kbd></dd>
-          <dt>Grips</dt><dd><kbd>→</kbd> <kbd>↑</kbd> +1px, <kbd>←</kbd> <kbd>↓</kbd> −1px (<kbd>Shift</kbd> 10px), <kbd>PgUp</kbd> <kbd>PgDn</kbd> ±100px, <kbd>Home</kbd> <kbd>End</kbd> to the limits</dd>
-          <dt>Drag, pan</dt><dd><kbd>Esc</kbd> cancels</dd>
-          <dt>W, H</dt><dd><kbd>Enter</kbd> applies, <kbd>Esc</kbd> reverts</dd>
-          <dt>Button groups</dt><dd><kbd>←</kbd> <kbd>→</kbd> move between buttons (zoom, Previous and Next screen, Light and Dark, text size)</dd>
-          <dt>Screen</dt><dd><kbd>Esc</kbd> moves focus out of the screen, so <kbd>?</kbd> and the zoom keys work (<kbd>C</kbd> works in the screen too). If the screen used the Esc (to close a menu or dialog, or clear a field), press it again</dd>
-          <dt>Screens</dt><dd><kbd>[</kbd> and <kbd>]</kbd> go to the previous and next screen</dd>
-          <dt>Comment</dt><dd><kbd>C</kbd> turns it on or off and puts focus on the screen, even with a dialog open in it (<span id="uh-key-field-c"><kbd>Alt</kbd> <kbd>C</kbd></span> from a field). Click drops a pin, drag marks an area, <kbd>Esc</kbd> stops. On touch: tap for a pin, hold then drag for an area, swipe to scroll</dd>
-          <dt>Comment, keys</dt><dd><kbd>↑</kbd> <kbd>↓</kbd> pick an element, <kbd>←</kbd> the one holding it, <kbd>→</kbd> back in, <kbd>Home</kbd> <kbd>End</kbd> first and last. <kbd>Enter</kbd> pins it, <kbd>Shift</kbd> <kbd>Enter</kbd> marks an area round it</dd>
-          <dt>Comment box</dt><dd><kbd>Ctrl</kbd>/<kbd>⌘</kbd> <kbd>Enter</kbd> saves, <kbd>Esc</kbd> cancels</dd>
-          <dt>This list</dt><dd><kbd>?</kbd></dd>
-        </dl>
-        <p class="uh-keys-note">Zoom keys act on the canvas while the pointer or focus is on it; elsewhere they zoom the page.</p>
-        <label class="uh-field uh-keys-canvas" for="uh-theme" title="Colours of this canvas, not of the screen"><span class="uh-lbl">Canvas colours</span><select id="uh-theme">
-          <option value="auto">Auto</option><option value="light">Light</option><option value="dark">Dark</option>
-        </select></label>
-      </div>
-    </div>
-  </div>
-  <div class="uh-row2">
-  <div class="uh-group uh-g-nav" id="uh-nav-wrap" role="group" aria-labelledby="uh-nav-label" hidden>
-    <span class="uh-lbl" id="uh-nav-label">Go to</span>
-    <button class="uh-btn uh-fold-btn" type="button" id="uh-nav-btn" aria-expanded="false" aria-controls="uh-nav-fold" title="Go to a screen"><span id="uh-nav-sum"></span><span class="uh-caret" aria-hidden="true">▾</span></button>
-    <div class="uh-fold uh-pop" id="uh-nav-fold">
-      <label class="uh-nav-pick" hidden><span class="uh-lbl" aria-hidden="true">Area</span><select id="uh-nav-group" aria-label="Area"></select></label><label class="uh-nav-pick"><span class="uh-lbl" aria-hidden="true">Screen</span><select id="uh-nav" aria-label="Screen"></select></label>
-    </div>
-    <span class="uh-seg" role="group" aria-label="Step through screens">
-      <button class="uh-btn uh-step" type="button" id="uh-nav-prev" aria-label="Previous screen" title="Previous screen ([)">‹</button>
-      <button class="uh-btn uh-step" type="button" id="uh-nav-next" aria-label="Next screen" title="Next screen (])">›</button>
-    </span>
-    <span class="uh-navpos" id="uh-nav-pos"></span>
-  </div>
-  <div class="uh-group uh-g-preview" id="uh-g-preview">
-    <button class="uh-btn uh-preview-btn" type="button" id="uh-preview-btn" aria-expanded="false" aria-controls="uh-preview-menu" title="The screen's state, colour scheme, text size and hit targets"><span class="uh-preview-sum" id="uh-preview-sum">Preview</span><span class="uh-caret" aria-hidden="true">▾</span></button>
-    <div class="uh-preview-menu uh-pop" id="uh-preview-menu" role="group" aria-label="Preview">
-      <span class="uh-field uh-nav-alt" id="uh-nav-alt" role="group" aria-labelledby="uh-nav-alt-label" hidden><span class="uh-lbl" id="uh-nav-alt-label">Go to</span><span class="uh-navpos" id="uh-nav-alt-pos"></span></span>
-      <label class="uh-field" id="uh-state-wrap" for="uh-state" hidden><span class="uh-lbl">State</span><select id="uh-state"></select></label>
-      <button class="uh-btn" type="button" id="uh-rotate" title="Swap width and height">Rotate</button>
-      <span class="uh-seg" role="group" aria-label="Screen colour scheme">
-        <button class="uh-btn" type="button" data-scheme="light" title="Show the screen in light mode">Light</button>
-        <button class="uh-btn" type="button" data-scheme="dark" title="Show the screen in dark mode">Dark</button>
-      </span>
-      <span class="uh-field"><span class="uh-lbl" id="uh-text-label">Text</span>
-        <span class="uh-seg" role="group" aria-labelledby="uh-text-label">
-          <button class="uh-btn" type="button" data-text="1" title="Text at its normal size">100%</button>
-          <button class="uh-btn" type="button" data-text="2" title="Text at 200% (WCAG 1.4.4)">200%</button>
-        </span>
-      </span>
-      <span class="uh-targets-row"><button class="uh-btn" type="button" id="uh-targets" aria-pressed="false" aria-describedby="uh-targets-result" title="Outline every hit area and mark any under the minimum">Tap targets</button>
-<span class="uh-result uh-result-echo" id="uh-targets-echo" aria-hidden="true" hidden></span></span>
-      <button class="uh-btn uh-notes-alt" type="button" id="uh-notes-alt" aria-controls="uh-notes-pop">Notes</button>
-    </div>
-    <span class="uh-result" id="uh-targets-result" role="status" hidden></span>
-  </div>
-  </div>
-</header>
+<div class="uh-vh">
+  <span id="uh-platform">Canvas</span>
+  <h1 id="uh-title">Untitled screen</h1>
+</div>
 <div class="uh-concepts" id="uh-concepts" hidden>
+  <p class="uh-bp" id="uh-bp" hidden data-tip="Blueprint: not the final look" data-sub="Layout and real words in grey. Comment on what goes where, the order and the wording."><span class="uh-bp-tag">Blueprint</span><span class="uh-bp-gloss">not the final look</span></p>
   <div class="uh-seg" id="uh-concept-btns" role="group"></div>
   <p class="uh-concept-pos" id="uh-concept-pos" aria-live="polite"></p>
 </div>
@@ -1118,43 +1049,82 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   <div class="uh-error-text" id="uh-error-text" role="alert"></div>
   <button class="uh-btn uh-error-dismiss" type="button" id="uh-error-dismiss">Dismiss</button>
 </div>
-<main class="uh-stage" id="uh-stage" tabindex="-1">
-  <div class="uh-scaler" id="uh-scaler">
-    <div class="uh-rig" id="uh-rig">
-      <!-- Keyboard: Width and Height are the two sliders; the other edges and corners are pointer-only. -->
-      <div class="uh-handle" data-edge="e" tabindex="0" role="slider" aria-label="Width" aria-orientation="horizontal"></div>
-      <div class="uh-handle" data-edge="s" tabindex="0" role="slider" aria-label="Height" aria-orientation="vertical"></div>
-      <div class="uh-handle" data-edge="w" aria-hidden="true"></div>
-      <div class="uh-handle" data-edge="n" aria-hidden="true"></div>
-      <div class="uh-handle" data-edge="ne" aria-hidden="true"></div>
-      <div class="uh-handle" data-edge="nw" aria-hidden="true"></div>
-      <div class="uh-handle" data-edge="se" aria-hidden="true"></div>
-      <div class="uh-handle" data-edge="sw" aria-hidden="true"></div>
-      <div class="uh-frame" id="uh-frame">
-        <div class="uh-titlebar" id="uh-titlebar" data-style="plain">
-          <span class="uh-lights" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="uh-wintitle" id="uh-wintitle"></span>
-          <span class="uh-wincontrols" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#215;</span></span>
-        </div>
-        <div class="uh-area" id="uh-area">
-          <div class="uh-host" id="uh-host"></div>
-          <div class="uh-divider" id="uh-divider" data-edge="divider" tabindex="0" role="slider" aria-label="Split view divider" aria-orientation="horizontal"></div>
-          <div class="uh-other" id="uh-other" aria-hidden="true">Other app</div>
-          <div class="uh-statusbar" id="uh-statusbar" aria-hidden="true">
-            <span class="uh-sb-ios">9:41</span><span class="uh-sb-android">9:30</span>
-            <svg class="uh-sb-android" viewBox="0 0 41 12"><path d="M7 11.5 0.3 4.2a10 10 0 0 1 13.4 0z"/><path d="M16 11.5h10.5V1z"/><rect x="33" y="1.5" width="7" height="10.5" rx="1.3"/><rect x="35" y="0" width="3" height="2" rx="0.6"/></svg>
-            <svg class="uh-sb-ios" viewBox="0 0 46 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="22.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="24.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="43.5" y="4" width="2" height="4" rx="1"/></svg>
+<div class="uh-view" id="uh-view">
+  <main class="uh-stage" id="uh-stage" tabindex="-1">
+    <div class="uh-scaler" id="uh-scaler">
+      <div class="uh-rig" id="uh-rig">
+        <!-- Keyboard: Width and Height are the two sliders; the other edges and corners are pointer-only. -->
+        <div class="uh-handle" data-edge="e" tabindex="0" role="slider" aria-label="Width" aria-orientation="horizontal"></div>
+        <div class="uh-handle" data-edge="s" tabindex="0" role="slider" aria-label="Height" aria-orientation="vertical"></div>
+        <div class="uh-handle" data-edge="w" aria-hidden="true"></div>
+        <div class="uh-handle" data-edge="n" aria-hidden="true"></div>
+        <div class="uh-handle" data-edge="ne" aria-hidden="true"></div>
+        <div class="uh-handle" data-edge="nw" aria-hidden="true"></div>
+        <div class="uh-handle" data-edge="se" aria-hidden="true"></div>
+        <div class="uh-handle" data-edge="sw" aria-hidden="true"></div>
+        <div class="uh-frame" id="uh-frame">
+          <div class="uh-titlebar" id="uh-titlebar" data-style="plain">
+            <span class="uh-lights" aria-hidden="true"><i></i><i></i><i></i></span>
+            <span class="uh-wintitle" id="uh-wintitle"></span>
+            <span class="uh-wincontrols" aria-hidden="true"><span>&#8211;</span><span>&#9633;</span><span>&#215;</span></span>
           </div>
-          <div class="uh-wincaps" id="uh-wincaps" aria-hidden="true" hidden><span><i></i><i></i><i></i></span></div>
-          <div class="uh-homebar" id="uh-homebar" aria-hidden="true"></div>
-          <div class="uh-notes" id="uh-notes" tabindex="0" role="application" aria-roledescription="comment layer" aria-label="Comment on the screen: up and down arrows pick an element, Enter pins it, Shift Enter marks an area round it" hidden></div>
-          <div class="uh-toast" id="uh-toast" role="status" aria-live="polite"></div>
+          <div class="uh-area" id="uh-area">
+            <div class="uh-host" id="uh-host"></div>
+            <div class="uh-divider" id="uh-divider" data-edge="divider" tabindex="0" role="slider" aria-label="Split view divider" aria-orientation="horizontal"></div>
+            <div class="uh-other" id="uh-other" aria-hidden="true">Other app</div>
+            <div class="uh-statusbar" id="uh-statusbar" aria-hidden="true">
+              <span class="uh-sb-ios">9:41</span><span class="uh-sb-android">9:30</span>
+              <svg class="uh-sb-android" viewBox="0 0 41 12"><path d="M7 11.5 0.3 4.2a10 10 0 0 1 13.4 0z"/><path d="M16 11.5h10.5V1z"/><rect x="33" y="1.5" width="7" height="10.5" rx="1.3"/><rect x="35" y="0" width="3" height="2" rx="0.6"/></svg>
+              <svg class="uh-sb-ios" viewBox="0 0 46 12"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><rect x="22.5" y="0.5" width="20" height="11" rx="3" fill="none" stroke="currentColor"/><rect x="24.5" y="2.5" width="14" height="7" rx="1.5"/><rect x="43.5" y="4" width="2" height="4" rx="1"/></svg>
+            </div>
+            <div class="uh-wincaps" id="uh-wincaps" aria-hidden="true" hidden><span><i></i><i></i><i></i></span></div>
+            <div class="uh-homebar" id="uh-homebar" aria-hidden="true"></div>
+            <div class="uh-notes" id="uh-notes" tabindex="0" role="application" aria-roledescription="comment layer" aria-label="Comment on the screen: up and down arrows pick an element, Enter pins it, Shift Enter marks an area round it" hidden></div>
+            <div class="uh-toast" id="uh-toast" role="status" aria-live="polite"></div>
+          </div>
         </div>
+        <div class="uh-compare" id="uh-compare"></div>
       </div>
-      <div class="uh-compare" id="uh-compare"></div>
+    </div>
+  </main>
+  <div class="uh-readout" id="uh-readout">
+    <span><b id="uh-size-name"></b> · <span class="uh-mono" id="uh-size"></span><span class="uh-class-wrap"> · <span id="uh-class"></span></span></span>
+    <span id="uh-readout-preview"></span>
+    <span id="uh-flag" role="status"></span>
+    <span id="uh-targets-result" role="status" hidden></span>
+    <span id="uh-readout-comment" hidden>Commenting</span>
+  </div>
+  <span class="uh-comment-hint" id="uh-comment-hint" hidden>Click to drop a pin · drag to mark an area · Esc to stop</span>
+  <div class="uh-dock" id="uh-dock" role="region" aria-label="Canvas toolbar">
+    <div class="uh-grp" role="group" aria-label="Frame">
+      <button class="uh-db uh-size-btn" type="button" id="uh-size-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-size-pop"><span class="uh-size-ico" id="uh-size-ico" aria-hidden="true"></span><svg class="uh-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5"/></svg></button>
+      <div class="uh-sc" id="uh-presets" role="group" aria-label="Frame size"></div>
+      <button class="uh-db uh-ico" type="button" id="uh-rotate" aria-label="Rotate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 1.8v2.8H9.2"/></svg></button>
+    </div>
+    <span class="uh-sep" aria-hidden="true"></span>
+    <div class="uh-grp" role="group" aria-label="View">
+      <button class="uh-db uh-nav-btn" type="button" id="uh-nav-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-nav-pop" hidden>
+        <svg class="uh-nav-ico" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4.5" width="9" height="9" rx="1.2"/><path d="M5 2.5h7.5a1.5 1.5 0 0 1 1.5 1.5v7.5"/></svg>
+        <span class="uh-nav-t" aria-hidden="true"><span class="uh-nav-key" id="uh-nav-key" hidden></span><span class="uh-nav-g" id="uh-nav-g"></span><span class="uh-nav-gs" id="uh-nav-gs">›</span><span class="uh-nav-v" id="uh-nav-v"></span></span>
+        <svg class="uh-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5"/></svg>
+      </button>
+      <button class="uh-db" type="button" id="uh-zoom-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-zoom-pop" data-tip="Zoom"><span class="uh-mono" id="uh-zoom-sum" aria-hidden="true"></span><svg class="uh-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5"/></svg></button>
+      <button class="uh-db uh-preview-btn" type="button" id="uh-preview-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-preview-menu" aria-label="Preview" data-tip="Preview"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="2"/></svg><span class="uh-preview-dot" id="uh-preview-dot" hidden></span><svg class="uh-caret" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 6.5 5 3.5 8 6.5"/></svg></button>
+    </div>
+    <span class="uh-sep" aria-hidden="true"></span>
+    <div class="uh-grp" role="group" aria-label="Comments and help">
+      <span class="uh-split" role="group" aria-label="Comments">
+        <button class="uh-db" type="button" id="uh-comment" aria-pressed="false" aria-label="Comment" data-tip="Comment" data-keys="C" data-sub="Click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z"/></svg></button>
+        <button class="uh-db" type="button" id="uh-notes-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-notes-pop" data-tip="Notes"><span class="uh-mono" id="uh-notes-count" aria-hidden="true">0</span></button>
+      </span>
+      <button class="uh-db uh-problems" type="button" id="uh-problems"></button>
+      <button class="uh-db uh-ico uh-help-q" type="button" id="uh-help-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-keys" aria-label="Shortcuts and canvas settings" data-tip="Shortcuts and canvas settings" data-keys="?"><span aria-hidden="true">?</span></button>
     </div>
   </div>
-</main>
+</div>
+<span class="uh-vh" id="uh-zoom-live" role="status"></span>
+<span class="uh-vh" id="uh-nav-live" role="status"></span>
+<span class="uh-vh" id="uh-aim-live" role="status"></span>
 <div class="uh-composer" id="uh-composer" role="dialog" aria-labelledby="uh-composer-title" hidden>
   <h2 class="uh-vh" id="uh-composer-title">Comment</h2>
   <p class="uh-vh" id="uh-composer-where"></p>
@@ -1164,14 +1134,104 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   <textarea id="uh-composer-text" rows="3" maxlength="2000" aria-labelledby="uh-composer-title" aria-describedby="uh-composer-where uh-composer-away uh-composer-done" placeholder="What should change here?"></textarea>
   <div class="uh-composer-bar">
     <span class="uh-badge" id="uh-composer-num" aria-hidden="true"></span>
-    <button class="uh-btn uh-ghost uh-icon uh-danger" type="button" id="uh-composer-delete" aria-label="Delete comment" title="Delete comment"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="uh-btn uh-ghost" type="button" id="uh-composer-reopen" hidden>Reopen</button>
+    <button class="uh-btn uh-ghost uh-icon uh-danger" type="button" id="uh-composer-delete" aria-label="Delete comment" data-tip="Delete comment"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button class="uh-btn uh-ghost" type="button" id="uh-composer-reopen" hidden data-tip="Reopen this note" data-sub="Takes effect when you save">Reopen</button>
     <span class="uh-grow"></span>
     <span class="uh-kbd-hint" id="uh-composer-hint" aria-hidden="true"></span>
     <button class="uh-btn uh-ghost" type="button" id="uh-composer-cancel">Cancel</button>
     <button class="uh-btn uh-primary" type="button" id="uh-composer-save">Save</button>
   </div>
 </div>
+
+<!-- Panels: each opens above its dock button. -->
+<div class="uh-pop uh-list-pop" id="uh-size-pop" role="dialog" aria-labelledby="uh-size-title" hidden>
+  <h2 class="uh-vh" id="uh-size-title">Frame size</h2>
+  <div class="uh-list" id="uh-size-list" role="radiogroup" aria-labelledby="uh-size-title"></div>
+  <div class="uh-list-foot">
+    <button class="uh-db" type="button" id="uh-size-rotate"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.6"/><path d="M12 1.8v2.8H9.2"/></svg><span id="uh-size-rotate-l">Rotate</span></button>
+    <button class="uh-db" type="button" id="uh-size-help" aria-haspopup="dialog"><span class="uh-help-q" aria-hidden="true">?</span>Shortcuts</button>
+  </div>
+</div>
+<div class="uh-pop uh-list-pop" id="uh-group-pop" role="dialog" aria-labelledby="uh-group-title" hidden>
+  <h2 class="uh-vh" id="uh-group-title"></h2>
+  <div class="uh-list" id="uh-group-list" role="radiogroup" aria-labelledby="uh-group-title"></div>
+</div>
+<div class="uh-pop uh-picker" id="uh-nav-pop" role="dialog" aria-label="Go to a screen" hidden>
+  <div class="uh-pk-search">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg>
+    <input id="uh-nav-q" type="text" autocomplete="off" spellcheck="false" aria-label="Filter screens" aria-controls="uh-nav-groups uh-nav" placeholder="Filter screens">
+    <span class="uh-pk-count" id="uh-nav-count" aria-live="polite"></span>
+  </div>
+  <div class="uh-pk-panes">
+    <div class="uh-pk-pane uh-pk-groups">
+      <p class="uh-pk-h" id="uh-nav-gh">Groups</p>
+      <div role="listbox" id="uh-nav-groups" aria-labelledby="uh-nav-gh"></div>
+    </div>
+    <div class="uh-pk-pane uh-pk-screens">
+      <p class="uh-pk-h" id="uh-nav-sh">Screens</p>
+      <div role="listbox" id="uh-nav" aria-labelledby="uh-nav-sh"></div>
+    </div>
+  </div>
+</div>
+<div class="uh-pop uh-zoom-pop" id="uh-zoom-pop" role="dialog" aria-label="Zoom" hidden>
+  <div class="uh-zoom-step">
+    <button class="uh-chip" type="button" id="uh-zoom-out" aria-label="Zoom out" data-tip="Zoom out"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8"/></svg></button>
+    <span class="uh-mono uh-zoom" id="uh-zoom" aria-hidden="true"></span>
+    <button class="uh-chip" type="button" id="uh-zoom-in" aria-label="Zoom in" data-tip="Zoom in"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7 3v8"/></svg></button>
+  </div>
+  <div class="uh-zoom-row">
+    <button class="uh-chip" type="button" data-zoom="fit" aria-pressed="false" data-tip="Fit the frame in view" data-sub="Never above 100%">Fit</button>
+    <button class="uh-chip" type="button" data-zoom="1" aria-pressed="false" data-tip="Actual size">100%</button>
+  </div>
+</div>
+<div class="uh-pop uh-preview-pop" id="uh-preview-menu" role="dialog" aria-label="Preview" hidden>
+  <div class="uh-pv-rows">
+    <span class="uh-pv-lbl" id="uh-state-label">State</span>
+    <div class="uh-sc" id="uh-states" role="radiogroup" aria-labelledby="uh-state-label"></div>
+    <span class="uh-pv-lbl" id="uh-scheme-label">Colors</span>
+    <div class="uh-sc" id="uh-schemes" role="radiogroup" aria-labelledby="uh-scheme-label">
+      <button type="button" role="radio" data-scheme="light" aria-checked="false" aria-label="Light" data-tip="Light"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg></button>
+      <button type="button" role="radio" data-scheme="dark" aria-checked="false" aria-label="Dark" data-tip="Dark"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 9.6A5.5 5.5 0 0 1 6.4 2.8a5.5 5.5 0 1 0 6.8 6.8Z"/></svg></button>
+    </div>
+    <span class="uh-pv-lbl" id="uh-text-label">Text size</span>
+    <div class="uh-sc" id="uh-texts" role="radiogroup" aria-labelledby="uh-text-label">
+      <button type="button" role="radio" data-text="1" aria-checked="false" data-tip="100% text">Normal</button>
+      <button type="button" role="radio" data-text="2" aria-checked="false" data-tip="200% text" data-sub="WCAG 1.4.4: content must survive 200% text">Large</button>
+    </div>
+    <span class="uh-pv-lbl" id="uh-overlay-label">Overlay</span>
+    <div class="uh-switch-row" role="group" aria-labelledby="uh-overlay-label">
+      <button class="uh-switch" type="button" id="uh-targets" aria-pressed="false" aria-describedby="uh-targets-result"><span class="uh-track" aria-hidden="true"></span><span id="uh-targets-name">Tap targets</span></button>
+      <span class="uh-result-echo" id="uh-targets-echo" aria-hidden="true" hidden></span>
+      <button class="uh-chip" type="button" id="uh-preview-reset" aria-disabled="true" data-tip="Back to the defaults">Reset</button>
+    </div>
+  </div>
+</div>
+<div class="uh-pop uh-keys" id="uh-keys" role="dialog" aria-labelledby="uh-keys-title" hidden>
+  <h2 id="uh-keys-title" tabindex="-1" data-autofocus>Shortcuts</h2>
+  <dl id="uh-keys-list"></dl>
+  <p class="uh-keys-note">The zoom keys act on the canvas while the pointer or focus is on it; elsewhere they zoom the page. While focus is in the screen, <kbd>Esc</kbd> moves it out to the canvas, so the canvas keys work; if the screen used that Esc, press it again. <kbd>C</kbd> works in the screen too, unless the screen uses it.</p>
+  <div class="uh-keys-foot">
+    <h3 id="uh-theme-label">Canvas colors</h3>
+    <div class="uh-pseg" id="uh-theme" role="radiogroup" aria-labelledby="uh-theme-label">
+      <button class="uh-chip" type="button" role="radio" data-theme-v="auto" aria-checked="false" data-tip="Follow the system" data-sub="The canvas's own colors, not the screen's"><svg class="uh-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5"/></svg>Auto</button>
+      <button class="uh-chip" type="button" role="radio" data-theme-v="light" aria-checked="false"><svg class="uh-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5"/></svg>Light</button>
+      <button class="uh-chip" type="button" role="radio" data-theme-v="dark" aria-checked="false"><svg class="uh-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5"/></svg>Dark</button>
+    </div>
+  </div>
+</div>
+  <div class="uh-pop uh-notes-pop" id="uh-notes-pop" role="group" aria-labelledby="uh-notes-title" hidden>
+    <div class="uh-notes-head">
+      <h2 id="uh-notes-title">Notes <span class="uh-notes-total" id="uh-notes-total"></span></h2>
+      <button class="uh-btn uh-ghost uh-icon" type="button" id="uh-note-screen" aria-label="Add a note about the whole screen" data-tip="Add a note about the whole screen" data-sub="Without a pin"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <button class="uh-btn uh-ghost uh-danger uh-small" type="button" id="uh-notes-clear">Clear all</button>
+    </div>
+    <div class="uh-notes-show" id="uh-notes-show-row" hidden><button class="uh-switch" type="button" id="uh-notes-show" aria-pressed="false"><span class="uh-track" aria-hidden="true"></span><span id="uh-notes-show-text">Show addressed</span></button></div>
+    <p class="uh-notes-empty" id="uh-notes-empty">No notes yet. Turn on comment mode, then click the screen to drop a pin or drag to mark an area.</p>
+    <div class="uh-note-scroll" id="uh-note-scroll"><ol class="uh-note-list" id="uh-note-list"></ol></div>
+    <div class="uh-notes-msg"><p class="uh-notes-status" id="uh-notes-status" role="status"></p><button class="uh-btn uh-ghost uh-small" type="button" id="uh-notes-undo" hidden>Undo</button></div>
+    <div class="uh-notes-foot" id="uh-notes-foot" hidden><p class="uh-notes-where" id="uh-notes-where"></p><button class="uh-btn uh-ghost uh-small" type="button" id="uh-notes-save" hidden>Save now</button></div>
+  </div>
+<div class="uh-tip" id="uh-tip" role="tooltip" hidden></div>
 
 <!-- ULTRAHAND:CONFIG:BEGIN -->
 <script type="application/json" id="uh-config">
@@ -1470,25 +1530,29 @@ window.ultrahandSetup = function (canvas) {
   'use strict';
   var byId = function (id) { return document.getElementById(id); };
   var el = {
-    error: byId('uh-error'), title: byId('uh-title'), platform: byId('uh-platform'), presets: byId('uh-presets'), presetsWrap: byId('uh-presets-wrap'),
-    w: byId('uh-w'), h: byId('uh-h'), cls: byId('uh-class'), clsLong: byId('uh-class-long'), clsShort: byId('uh-class-short'), flag: byId('uh-flag'),
-    navWrap: byId('uh-nav-wrap'), nav: byId('uh-nav'), navGroup: byId('uh-nav-group'), navPrev: byId('uh-nav-prev'),
-    navNext: byId('uh-nav-next'), navPos: byId('uh-nav-pos'), navBtn: byId('uh-nav-btn'), navSum: byId('uh-nav-sum'), navLive: byId('uh-nav-live'), rotate: byId('uh-rotate'),
+    error: byId('uh-error'), title: byId('uh-title'), platform: byId('uh-platform'), presets: byId('uh-presets'),
+    sizeName: byId('uh-size-name'), size: byId('uh-size'), cls: byId('uh-class'), flag: byId('uh-flag'),
+    readout: byId('uh-readout'), readoutPreview: byId('uh-readout-preview'), readoutComment: byId('uh-readout-comment'),
+    nav: byId('uh-nav'), navGroups: byId('uh-nav-groups'), navQ: byId('uh-nav-q'), navCount: byId('uh-nav-count'), navPop: byId('uh-nav-pop'),
+    navBtn: byId('uh-nav-btn'), navKey: byId('uh-nav-key'), navG: byId('uh-nav-g'), navGs: byId('uh-nav-gs'), navV: byId('uh-nav-v'),
+    navLive: byId('uh-nav-live'), rotate: byId('uh-rotate'),
     zoom: byId('uh-zoom'), stage: byId('uh-stage'), scaler: byId('uh-scaler'), rig: byId('uh-rig'), frame: byId('uh-frame'),
     titlebar: byId('uh-titlebar'), wintitle: byId('uh-wintitle'), area: byId('uh-area'), host: byId('uh-host'),
     divider: byId('uh-divider'), other: byId('uh-other'), statusbar: byId('uh-statusbar'), homebar: byId('uh-homebar'), wincaps: byId('uh-wincaps'),
-    toast: byId('uh-toast'), stateWrap: byId('uh-state-wrap'), state: byId('uh-state'), targets: byId('uh-targets'),
+    toast: byId('uh-toast'), state: byId('uh-states'), stateLabel: byId('uh-state-label'), targets: byId('uh-targets'), targetsName: byId('uh-targets-name'),
     targetsResult: byId('uh-targets-result'), targetsEcho: byId('uh-targets-echo'), zoomIn: byId('uh-zoom-in'), zoomOut: byId('uh-zoom-out'), theme: byId('uh-theme'),
-    bar: byId('uh-bar'), errorText: byId('uh-error-text'), errorDismiss: byId('uh-error-dismiss'), problems: byId('uh-problems'),
-    gFrame: byId('uh-g-frame'), sizeBtn: byId('uh-size-btn'), sizeSum: byId('uh-size-sum'),
-    gZoom: byId('uh-g-zoom'), zoomWrap: byId('uh-zoomwrap'), zoomBtn: byId('uh-zoom-btn'), zoomSum: byId('uh-zoom-sum'), zoomLive: byId('uh-zoom-live'),
-    preview: byId('uh-g-preview'), previewBtn: byId('uh-preview-btn'), previewSum: byId('uh-preview-sum'),
-    help: document.querySelector('.uh-help'), helpBtn: byId('uh-help-btn'), keys: byId('uh-keys'),
-    concepts: byId('uh-concepts'), conceptBtns: byId('uh-concept-btns'), conceptPos: byId('uh-concept-pos'), compare: byId('uh-compare')
+    dock: byId('uh-dock'), view: byId('uh-view'), errorText: byId('uh-error-text'), errorDismiss: byId('uh-error-dismiss'), problems: byId('uh-problems'),
+    sizeBtn: byId('uh-size-btn'), sizeIco: byId('uh-size-ico'), sizePop: byId('uh-size-pop'), sizeList: byId('uh-size-list'),
+    sizeRotate: byId('uh-size-rotate'), sizeRotateL: byId('uh-size-rotate-l'), sizeHelp: byId('uh-size-help'),
+    groupPop: byId('uh-group-pop'), groupList: byId('uh-group-list'), groupTitle: byId('uh-group-title'),
+    zoomBtn: byId('uh-zoom-btn'), zoomSum: byId('uh-zoom-sum'), zoomLive: byId('uh-zoom-live'), zoomPop: byId('uh-zoom-pop'),
+    previewBtn: byId('uh-preview-btn'), previewDot: byId('uh-preview-dot'), previewMenu: byId('uh-preview-menu'), previewReset: byId('uh-preview-reset'),
+    helpBtn: byId('uh-help-btn'), keys: byId('uh-keys'), keysList: byId('uh-keys-list'), tip: byId('uh-tip'),
+    bp: byId('uh-bp'), concepts: byId('uh-concepts'), conceptBtns: byId('uh-concept-btns'), conceptPos: byId('uh-concept-pos'), compare: byId('uh-compare')
   };
   var errors = [];
-  /* Problems show in a banner between the toolbar and the stage, so they cover nothing.
-     Dismiss leaves a "1 problem" button in the toolbar that brings the banner back. */
+  /* Problems show in a banner above the stage, so they cover nothing. Dismiss leaves a
+     "⚠ 1" button in the dock that brings the banner back. */
   function problemCount() { return errors.length === 1 ? '1 problem' : errors.length + ' problems'; }
   function report(msg) {
     errors.push(msg);
@@ -1496,13 +1560,16 @@ window.ultrahandSetup = function (canvas) {
     var head = document.createElement('strong');
     head.textContent = errors.length === 1 ? 'Canvas problem' : 'Canvas problems (' + errors.length + ')';
     el.errorText.append(head, '\n' + errors.join('\n'));
-    /* The count and the word are apart, so a narrow bar can show just "⚠ 3". */
-    var count = document.createElement('span'), word = document.createElement('span');
+    /* A warning sign and the count; the words are in its label and tooltip. */
+    var sign = document.createElement('span');
+    sign.setAttribute('aria-hidden', 'true');
+    sign.textContent = '⚠';
+    var count = document.createElement('span');
     count.textContent = errors.length;
-    word.className = 'uh-problems-word';
-    word.textContent = errors.length === 1 ? ' problem' : ' problems';
-    el.problems.replaceChildren(count, word);
+    el.problems.replaceChildren(sign, count);
     el.problems.setAttribute('aria-label', problemCount());
+    el.problems.dataset.tip = problemCount();
+    el.problems.dataset.sub = 'Show them again';
     showProblems(true);
   }
   function showProblems(open) {
@@ -1528,8 +1595,6 @@ window.ultrahandSetup = function (canvas) {
   /* Room around the frame at Fit, in screen px: the grips sit 30px outside the frame, so
      this keeps them inside the visible stage and clear of its scrollbars at any zoom. */
   var MARGIN = 48;
-  /* W/H fields holding an edit not yet applied (set on input, cleared on change or Esc). */
-  var dirty = { w: false, h: false };
 
   var cfg = {};
   try {
@@ -1688,14 +1753,13 @@ window.ultrahandSetup = function (canvas) {
     var prev = stack.pop();
     if (prev && show(prev)) emitNav(from);
   }
-  /* The Go to picker lists the selected concept's screens. A page with many screens splits
-     them into areas: each screen's data-group, or else its title up to the first " · "
-     ("Goal · Waves" is in Goal), with a bare title joining the area it names ("Goals" joins
-     Goal). Screens alone in their area go under Other. An Area picker then leads to a short
-     Screen picker, and Previous and Next step through every screen, area by area, so a long
-     set can be reviewed in order without opening a list at all. */
-  var NAV_GROUP_MIN = 10;
-  var navSet = { order: [], groups: [], groupOf: {} };
+  /* The screen picker lists the selected concept's screens. Screens fall into groups: each
+     screen's data-group, or else its title up to the first " · " ("Goal · Waves" is in Goal),
+     with a bare title joining the group it names ("Goals" joins Goal). Screens alone in their
+     group go under Other. With groups, the picker shows them on the left and the group's
+     screens on the right; with none, one list. [ and ] step through every screen in the
+     order they are written, so a long set can be reviewed without opening a list at all. */
+  var navSet = { order: [], groups: [], groupOf: {}, grouped: false };
   function screenTitle(s) { return s.dataset.title || s.dataset.screen; }
   function navGroups() {
     var keyOf = {}, members = {}, order = [];
@@ -1733,72 +1797,48 @@ window.ultrahandSetup = function (canvas) {
       other.sort(function (a, b) { return screens.indexOf(a) - screens.indexOf(b); });
       groups.push({ key: '\u0000other', label: 'Other', screens: other });
     }
-    var useGroups = groups.length > 1 && (explicit || (screens.length > NAV_GROUP_MIN && groups.length < screens.length / 2));
-    return useGroups ? groups : [{ key: '', label: '', screens: screens.slice() }];
+    return groups.length > 1 ? groups : [{ key: '', label: '', screens: screens.slice() }];
   }
-  function screenOptionLabel(s, g) {
+  /* A screen's name within its group: its title without the "Group · " it starts with. */
+  function screenShort(s, g) {
     var t = screenTitle(s);
-    if (g.key && t.indexOf(g.key + ' · ') === 0) t = t.slice(g.key.length + 3);
-    return (exploring ? sel.key + ' · ' : '') + t;
+    if (g && g.key && t.indexOf(g.key + ' · ') === 0) t = t.slice(g.key.length + 3);
+    return t;
   }
   function buildNav() {
     navSet.groups = navGroups();
-    navSet.order = []; navSet.groupOf = {};
+    navSet.grouped = navSet.groups.length > 1;
+    navSet.groupOf = {};
     navSet.groups.forEach(function (g, gi) {
       g.screens.forEach(function (s) { navSet.groupOf[s.dataset.screen] = gi; });
     });
-    /* Previous and Next keep the order the screens are written in, so a dialog stays next
-       to the screen it opens over even when it sits under Other. */
+    /* [ and ] keep the order the screens are written in, so a dialog stays next to the
+       screen it opens over even when it sits under Other. */
     navSet.order = screens.map(function (s) { return s.dataset.screen; });
-    var grouped = navSet.groups.length > 1;
-    el.navGroup.replaceChildren();
-    navSet.groups.forEach(function (g, gi) {
-      var opt = document.createElement('option');
-      opt.value = String(gi);
-      opt.textContent = g.label + ' (' + g.screens.length + ')';
-      el.navGroup.append(opt);
-    });
-    el.navGroup.parentNode.hidden = !grouped;
-    el.navWrap.hidden = screens.length < 2;
-    if (navAlt) placeNav();
+    el.navBtn.hidden = screens.length < 2;
+    if (el.navBtn.hidden && typeof closePop === 'function' && openPop && openPop.panel === el.navPop) closePop(false);
     syncNav(true);
-  }
-  function fillScreens(gi) {
-    var g = navSet.groups[gi];
-    el.nav.replaceChildren();
-    g.screens.forEach(function (s) {
-      var opt = document.createElement('option');
-      opt.value = s.dataset.screen;
-      opt.textContent = screenOptionLabel(s, g);
-      el.nav.append(opt);
-    });
-    el.nav.dataset.group = String(gi);
-  }
-  function setStep(b, on) {
-    if (on) b.removeAttribute('aria-disabled'); else b.setAttribute('aria-disabled', 'true');
   }
   function syncNav(rebuild, announce) {
     if (!currentScreen || !navSet.order.length) return;
     var id = currentScreen.dataset.screen;
-    var gi = navSet.groupOf[id] || 0;
-    if (rebuild || el.nav.dataset.group !== String(gi)) fillScreens(gi);
-    el.navGroup.value = String(gi);
-    el.nav.value = id;
-    var i = navSet.order.indexOf(id);
-    setStep(el.navPrev, i > 0);
-    setStep(el.navNext, i < navSet.order.length - 1);
-    var g = navSet.groups[gi];
-    el.navPos.textContent = (i + 1) + ' of ' + navSet.order.length;
-    el.navSum.textContent = (i + 1) + '/' + navSet.order.length;
-    var altPos = byId('uh-nav-alt-pos');
-    if (altPos) altPos.textContent = (i + 1) + ' of ' + navSet.order.length;
-    /* The pill's accessible name starts with what it shows [WCAG 2.5.3]. */
-    el.navBtn.setAttribute('aria-label', el.navSum.textContent + ', Go to: ' + screenTitle(currentScreen));
-    if (announce) el.navLive.textContent = screenTitle(currentScreen) + ', ' + (i + 1) + ' of ' + navSet.order.length;
-    if (typeof rovingTabs === 'function') rovingTabs();
-    el.navPos.title = navSet.groups.length > 1
-      ? g.label + ': screen ' + (g.screens.indexOf(currentScreen) + 1) + ' of ' + g.screens.length + '. All screens: ' + (i + 1) + ' of ' + navSet.order.length
-      : 'Screen ' + (i + 1) + ' of ' + navSet.order.length;
+    var g = navSet.groups[navSet.groupOf[id] || 0];
+    var i = navSet.order.indexOf(id), n = navSet.order.length;
+    var short = screenShort(currentScreen, g);
+    el.navKey.hidden = !exploring;
+    el.navKey.textContent = exploring ? sel.key : '';
+    el.navG.textContent = navSet.grouped ? g.label : '';
+    el.navG.hidden = el.navGs.hidden = !navSet.grouped;
+    el.navV.textContent = short;
+    var shown = (exploring ? NOUN + ' ' + sel.key + ': ' : '') + (navSet.grouped ? g.label + ' › ' : '') + short;
+    /* The name starts with what the button shows [WCAG 2.5.3]; under 640px it shows an icon,
+       and the name is in the label and the tooltip. */
+    el.navBtn.setAttribute('aria-label', shown + ', ' + (i + 1) + ' of ' + n + '. Go to a screen');
+    el.navBtn.dataset.tip = 'Go to a screen';
+    el.navBtn.dataset.keys = 'G';
+    el.navBtn.dataset.sub = shown + ' · ' + (i + 1) + ' of ' + n + '. [ and ] step to the previous or next screen';
+    if (announce) el.navLive.textContent = screenTitle(currentScreen) + ', ' + (i + 1) + ' of ' + n;
+    if (openPop && openPop.panel === el.navPop) renderPicker(true);
   }
   function stepScreen(d) {
     if (!currentScreen) return false;
@@ -1813,48 +1853,165 @@ window.ultrahandSetup = function (canvas) {
     });
   });
   buildNav();
-  /* A screen may move focus to its heading when it opens; a Go to control keeps it, so
-     Next can be pressed again and again. */
+  /* A screen may move focus to its heading when it opens; the control that went there keeps it. */
   var keepingFocus = false;
   function keepFocus(ctl, fn) {
     keepingFocus = true;
     try { fn(); } finally { keepingFocus = false; }
-    if (document.activeElement !== ctl) ctl.focus({ preventScroll: true });
+    if (ctl && document.activeElement !== ctl) ctl.focus({ preventScroll: true });
   }
-  el.nav.addEventListener('change', function () { keepFocus(el.nav, function () { navigate(el.nav.value); }); });
-  el.navGroup.addEventListener('change', function () {
-    var g = navSet.groups[+el.navGroup.value];
-    if (g && g.screens.length) keepFocus(el.navGroup, function () { navigate(g.screens[0].dataset.screen); });
-  });
-  /* Below 450px the Go to group leaves the bar and its pickers move into the Preview menu.
-     From 640 to 679px and below 560px Previous and Next join the pickers. */
-  var navAlt = byId('uh-nav-alt'), navFold = byId('uh-nav-fold'), navSeg = el.navPrev.parentNode, navPos = el.navPos;
-  var navNarrow = window.matchMedia('(max-width: 449px)'), navStepIn = window.matchMedia('(min-width: 640px) and (max-width: 679px), (max-width: 559px)');
-  var previewTitle = el.previewBtn.title;
-  function placeNav() {
-    /* Moving a control drops its focus; it gets it back where it shows, or its stand-in does. */
-    var had = document.activeElement;
-    if (!had || had === document.body) had = barFocus;
-    var into = navNarrow.matches ? navAlt : navFold;
-    if (el.navGroup.parentNode.parentNode !== into) into.append(el.navGroup.parentNode, el.nav.parentNode);
-    var segIn = navStepIn.matches ? into : el.navWrap;
-    if (navSeg.parentNode !== segIn) {
-      if (segIn === el.navWrap) el.navWrap.insertBefore(navSeg, navPos); else segIn.append(navSeg);
+
+  /* The picker: a filter that searches every screen and marks the matches, groups (with
+     counts) on the left, the group's screens on the right with the current one ticked.
+     ↑ ↓ move, ← → switch panes, Enter or Space goes, typing filters. */
+  var pick = { q: '', g: 0 };
+  function esc(t) {
+    return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; });
+  }
+  function toks() { return pick.q.toLowerCase().split(/\s+/).filter(Boolean); }
+  function hits(t) { t = t.toLowerCase(); return toks().every(function (k) { return t.indexOf(k) >= 0; }); }
+  function markText(text) {
+    var ks = toks();
+    if (!ks.length) return esc(text);
+    var lo = text.toLowerCase(), on = [];
+    ks.forEach(function (k) { var p = lo.indexOf(k); while (p >= 0) { for (var x = p; x < p + k.length; x++) on[x] = true; p = lo.indexOf(k, p + 1); } });
+    var h = '', inM = false;
+    for (var x = 0; x < text.length; x++) {
+      if (!!on[x] !== inM) { h += on[x] ? '<mark>' : '</mark>'; inM = !!on[x]; }
+      h += esc(text.charAt(x));
     }
-    navAlt.hidden = el.navWrap.hidden;
-    el.previewBtn.title = navNarrow.matches && !el.navWrap.hidden
-      ? 'Go to a screen, and the screen’s state, colour scheme, text size and hit targets' : previewTitle;
-    if (!had || !(el.navWrap.contains(had) || navAlt.contains(had)) || document.activeElement === had) return;
-    var now = document.activeElement;
-    if (now && now !== document.body && onShow(now)) return;
-    if (had.getAttribute('aria-expanded') === 'true' && !onShow(had)) had.click();
-    var to = onShow(had) ? had : standIn(had, []) || (onShow(el.previewBtn) ? el.previewBtn : null);
-    if (to) to.focus({ preventScroll: true });
+    return h + (inM ? '</mark>' : '');
   }
-  [navNarrow, navStepIn].forEach(function (m) { if (m.addEventListener) m.addEventListener('change', placeNav); });
-  placeNav();
-  el.navPrev.addEventListener('click', function () { keepFocus(el.navPrev, function () { stepScreen(-1); }); });
-  el.navNext.addEventListener('click', function () { keepFocus(el.navNext, function () { stepScreen(1); }); });
+  function visScreens(g) {
+    return g.screens.filter(function (s) { return hits(screenTitle(s)) || (g.label && hits(g.label + ' ' + screenShort(s, g))); });
+  }
+  var TICK = '<svg class="uh-tick" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6.2l2.4 2.4 4.6-5"/></svg>';
+  function renderPicker(keepScroll) {
+    var cur = currentScreen ? navSet.groupOf[currentScreen.dataset.screen] || 0 : 0;
+    var vis = [];
+    navSet.groups.forEach(function (g, gi) { if (visScreens(g).length) vis.push(gi); });
+    if (vis.indexOf(pick.g) < 0) pick.g = vis.length ? vis[0] : -1;
+    el.navPop.toggleAttribute('data-single', !navSet.grouped);
+    el.navGroups.innerHTML = vis.map(function (gi) {
+      var g = navSet.groups[gi], n = visScreens(g).length, all = g.screens.length;
+      return '<button type="button" class="uh-pk-opt" role="option" tabindex="-1" data-g="' + gi + '" aria-selected="' + (gi === pick.g) + '"' +
+        ' aria-label="' + esc(g.label + ', ' + all + (all === 1 ? ' screen' : ' screens') + (gi === cur ? ', current' : '')) + '">' +
+        '<span>' + markText(g.label) + (gi === cur ? '<span class="uh-pk-here" aria-hidden="true"></span>' : '') + '</span>' +
+        '<span class="uh-pk-n uh-mono" aria-hidden="true">' + (pick.q ? n + '/' + all : all) + '</span></button>';
+    }).join('');
+    var g = navSet.groups[pick.g], total = 0;
+    vis.forEach(function (gi) { total += visScreens(navSet.groups[gi]).length; });
+    var sh = byId('uh-nav-sh');
+    el.navPop.toggleAttribute('data-empty', !g);
+    if (!g) {
+      sh.textContent = 'Screens';
+      el.nav.innerHTML = '<div class="uh-pk-empty">No screen matches “' + esc(pick.q) + '”.' +
+        '<button type="button" class="uh-pk-clear">Clear the filter</button></div>';
+    } else {
+      sh.textContent = navSet.grouped ? g.label + ' · ' + (g.screens.length === 1 ? '1 screen' : g.screens.length + ' screens') : 'Screens';
+      el.nav.innerHTML = visScreens(g).map(function (s) {
+        var id = s.dataset.screen, here = s === currentScreen, i = navSet.order.indexOf(id), t = screenShort(s, g);
+        return '<button type="button" class="uh-pk-opt" role="option" tabindex="-1" data-screen-id="' + esc(id) + '" aria-selected="false"' +
+          (here ? ' aria-current="true"' : '') + ' aria-label="' + esc(t + ', ' + (i + 1) + ' of ' + navSet.order.length + (here ? ', current' : '')) + '">' +
+          TICK + '<span>' + markText(t) + '</span></button>';
+      }).join('');
+    }
+    el.navCount.textContent = pick.q ? total + ' of ' + navSet.order.length : '';
+    var gb = el.navGroups.querySelector('[aria-selected="true"]');
+    if (gb) gb.tabIndex = 0;
+    var vb = el.nav.querySelector('[aria-current="true"]') || el.nav.querySelector('.uh-pk-opt');
+    if (vb) vb.tabIndex = 0;
+    if (gb && !keepScroll) gb.scrollIntoView({ block: 'nearest' });
+  }
+  /* As tall as its lists, up to the room above the dock. */
+  function sizePicker() {
+    var p = el.navPop;
+    p.style.width = Math.min(navSet.grouped ? 560 : 360, window.innerWidth - 24) + 'px';
+    p.style.height = 'auto';
+    var room = el.dock.getBoundingClientRect().top - 28;
+    /* Sized to the whole list when it opens, so it keeps its height while the filter narrows it.
+       A short single list stays short; two panes keep room to browse. */
+    var floor = navSet.grouped ? 220 : 0;
+    p.style.height = Math.max(Math.min(floor, room), Math.min(440, room, p.scrollHeight)) + 'px';
+  }
+  function pickScreen(id) {
+    closePop(true);
+    keepFocus(el.navBtn, function () { navigate(id); });
+  }
+  function selGroup(b) {
+    pick.g = +b.dataset.g;
+    renderPicker(true);
+    var nb = el.navGroups.querySelector('[data-g="' + pick.g + '"]');
+    if (nb) { nb.focus(); nb.scrollIntoView({ block: 'nearest' }); }
+  }
+  el.navQ.addEventListener('input', function () { pick.q = el.navQ.value.trim(); renderPicker(); });
+  el.nav.addEventListener('click', function (e) {
+    if (!e.target.closest('.uh-pk-clear')) return;
+    el.navQ.value = '';
+    pick.q = '';
+    renderPicker();
+    el.navQ.focus();
+  });
+  el.navQ.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      var b = el.nav.querySelector('[tabindex="0"]') || el.nav.querySelector('.uh-pk-opt');
+      if (b) b.focus();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      var f = el.nav.querySelector('.uh-pk-opt');
+      if (f) pickScreen(f.dataset.screenId);
+    }
+  });
+  el.navGroups.addEventListener('click', function (e) { var b = e.target.closest('[data-g]'); if (b) selGroup(b); });
+  el.nav.addEventListener('click', function (e) { var b = e.target.closest('[data-screen-id]'); if (b) pickScreen(b.dataset.screenId); });
+  function listKeys(list, e, onMove) {
+    var items = Array.prototype.slice.call(list.querySelectorAll('.uh-pk-opt'));
+    var i = items.indexOf(e.target.closest('.uh-pk-opt'));
+    if (i < 0) return false;
+    var j = -1;
+    if (e.key === 'ArrowDown') j = Math.min(items.length - 1, i + 1);
+    else if (e.key === 'ArrowUp') { if (i === 0) { el.navQ.focus(); return true; } j = i - 1; }
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = items.length - 1;
+    if (j < 0) return false;
+    items.forEach(function (b) { b.tabIndex = -1; });
+    items[j].tabIndex = 0;
+    onMove(items[j]);
+    return true;
+  }
+  /* A printable key in a list goes to the filter, so typing a name finds it. */
+  function typeToFilter(e) {
+    if (e.key.length !== 1 || e.metaKey || e.ctrlKey || e.altKey || e.key === ' ') return false;
+    el.navQ.focus();
+    return true;
+  }
+  el.navGroups.addEventListener('keydown', function (e) {
+    if (listKeys(el.navGroups, e, selGroup)) { e.preventDefault(); return; }
+    if (e.key === 'ArrowRight' || e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      var b = el.nav.querySelector('[tabindex="0"]') || el.nav.querySelector('.uh-pk-opt');
+      if (b) b.focus();
+      return;
+    }
+    typeToFilter(e);
+  });
+  el.nav.addEventListener('keydown', function (e) {
+    if (listKeys(el.nav, e, function (b) { b.focus(); b.scrollIntoView({ block: 'nearest' }); })) { e.preventDefault(); return; }
+    if (e.key === 'ArrowLeft' && navSet.grouped) {
+      e.preventDefault();
+      var g = el.navGroups.querySelector('[aria-selected="true"]');
+      if (g) g.focus();
+      return;
+    }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-screen-id]')) {
+      e.preventDefault();
+      pickScreen(e.target.closest('[data-screen-id]').dataset.screenId);
+      return;
+    }
+    if (e.target.closest('.uh-pk-clear')) return;
+    typeToFilter(e);
+  });
 
   function screenClick(e) {
     var nav = e.target.closest('[data-nav], [data-nav-back]');
@@ -2048,7 +2205,6 @@ window.ultrahandSetup = function (canvas) {
     el.flag.textContent = st.flags.length ? 'at ' + st.flags.join(', ') : '';
     /* The overlay's result sits beside its toggle and always says something while it's on. */
     el.targetsResult.hidden = !st.showTargets;
-    if (st.showTargets) el.bar.dataset.targets = ''; else delete el.bar.dataset.targets;
     var n = st.smallTargets;
     el.targetsResult.textContent = n
       ? n + (n === 1 ? ' target' : ' targets') + ' under ' + st.minTarget + 'px' + (st.smallBy || '')
@@ -2145,53 +2301,51 @@ window.ultrahandSetup = function (canvas) {
     el.homebar.dataset.tone = tone;
     el.area.style.setProperty('--uh-toast-bottom', (sa.bottom || 0) + 'px');
 
-    /* readout */
-    /* A focused field keeps its text only while it holds an edit not yet applied. */
-    if (!(dirty.w && document.activeElement === el.w)) el.w.value = st.w;
-    if (!(dirty.h && document.activeElement === el.h)) el.h.value = st.h;
-    el.h.disabled = !!sp;
+    /* The readout (the stage's top-left corner): what the frame is and what differs. */
     var bd = bounds();
-    el.w.min = bd.minW; el.w.max = bd.maxW;
-    el.h.min = bd.minH; el.h.max = bd.maxH;
-    /* Below 1024px the size-class chips hide, so their text is here too. */
-    el.w.title = 'Width in px, ' + bd.minW + '–' + bd.maxW + '; ' + info.widthClass + ' width, ' +
-      info.heightClass + ' height. Enter applies, Esc reverts.';
-    el.h.title = sp ? 'Height is fixed by the split view' : 'Height in px, ' + bd.minH + '–' + bd.maxH + '. Enter applies, Esc reverts.';
-    el.cls.title = el.clsLong.textContent = info.widthClass + ' width · ' + info.heightClass + ' height';
-    el.clsShort.textContent = info.widthClass + ' · ' + info.heightClass;
-    /* The frame-size button (narrowest windows) shows the size its fold holds. */
-    el.sizeSum.textContent = st.w + '×' + st.h;
-    el.sizeBtn.setAttribute('aria-label', 'Frame size ' + st.w + '×' + st.h);
-    showFlags();
-    /* An exact preset selects its option; anything else shows in the "custom" option. */
-    var exact = !!st.preset && !st.resized && !st.landscape;
-    var custom = el.presets.querySelector('[data-custom]');
-    custom.hidden = exact;
-    /* W × H beside it has the numbers, so a turned or resized preset gives only its name. */
-    custom.textContent = st.preset
-      ? presetName(st.preset) + (st.landscape ? ' · landscape' : '') + (st.resized ? ' · resized' : '')
+    var turned = st.landscape && st.preset && st.preset.width !== st.preset.height;
+    el.sizeName.textContent = st.preset
+      ? presetName(st.preset) + (turned ? ' · rotated' : '') + (st.resized ? ' · resized' : '')
       : 'Custom size';
-    el.presets.value = exact ? st.preset.id : '';
-    /* Desktop windows and bare frames don't rotate, so Rotate isn't offered. */
-    el.rotate.hidden = st.kind === 'window' || st.kind === 'none';
-    el.targets.textContent = st.kind === 'phone' || st.kind === 'tablet' ? 'Tap targets' : 'Hit targets';
+    el.size.textContent = st.w + ' × ' + st.h;
+    el.cls.textContent = info.widthClass + ' width · ' + info.heightClass + ' height';
+    showFlags();
+    syncPresets();
+    /* Desktop windows and bare frames don't rotate: Rotate stays, dimmed, and says why. */
+    var still = st.kind === 'window' || st.kind === 'none';
+    [el.rotate, el.sizeRotate].forEach(function (b) {
+      if (still) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled');
+      b.dataset.tip = still ? 'Rotate: phones and tablets only' : 'Rotate';
+      if (still) b.dataset.sub = 'A window or a page has no portrait and landscape; drag the grips to change its shape.';
+      else delete b.dataset.sub;
+    });
+    el.sizeRotateL.textContent = still ? 'Rotate (phones and tablets)' : 'Rotate';
+    var targetsName = st.kind === 'phone' || st.kind === 'tablet' ? 'Tap targets' : 'Hit targets';
+    el.targetsName.textContent = targetsName;
     Array.prototype.forEach.call(document.querySelectorAll('[data-scheme]'), function (b) {
-      b.setAttribute('aria-pressed', String(b.dataset.scheme === st.scheme));
+      b.setAttribute('aria-checked', String(b.dataset.scheme === st.scheme));
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-text]'), function (b) {
-      b.setAttribute('aria-pressed', String(Number(b.dataset.text) === st.textScale));
+      b.setAttribute('aria-checked', String(Number(b.dataset.text) === st.textScale));
     });
     el.targets.setAttribute('aria-pressed', String(st.showTargets));
-    /* Below 1024px the Preview button names whatever differs from the defaults. */
+    /* Preview names whatever differs from the defaults: a dot on its button, the words in
+       its label and in the readout. */
     var changed = [];
     if (st.state && states.length > 1 && st.state !== states[0].id) {
       changed.push(states.filter(function (s) { return s.id === st.state; })[0].label);
     }
     if (st.scheme !== defaultScheme) changed.push(capital(st.scheme));
     if (st.textScale !== 1) changed.push('Text ' + Math.round(st.textScale * 100) + '%');
-    if (st.showTargets) changed.push(el.targets.textContent);
-    el.previewSum.textContent = ['Preview'].concat(changed).join(' · ');
-    if (st.state) el.state.value = st.state;
+    if (st.showTargets) changed.push(targetsName);
+    el.readoutPreview.textContent = changed.join(' · ');
+    el.previewDot.hidden = !changed.length;
+    el.previewBtn.setAttribute('aria-label', changed.length ? 'Preview, changed: ' + changed.join(', ') : 'Preview');
+    el.previewBtn.dataset.sub = changed.length ? 'Changed: ' + changed.join(', ') : 'State, colors, text size and ' + targetsName.toLowerCase();
+    if (changed.length) el.previewReset.removeAttribute('aria-disabled'); else el.previewReset.setAttribute('aria-disabled', 'true');
+    Array.prototype.forEach.call(el.state.querySelectorAll('[data-state]'), function (b) {
+      b.setAttribute('aria-checked', String(b.dataset.state === st.state));
+    });
     Array.prototype.forEach.call(el.rig.querySelectorAll('.uh-handle[role="slider"]'), function (hd) {
       var tall = hd.dataset.edge === 's';
       hd.setAttribute('aria-valuenow', tall ? st.h : st.w);
@@ -2228,6 +2382,25 @@ window.ultrahandSetup = function (canvas) {
      fit(); a scroll to within 1px of fit()'s own position is the browser rounding it, so
      view is the one fit() meant. Recording either moved the frame on every window resize. */
   var fitted = { w: -1, h: -1, l: 0, t: 0, view: view };
+  /* The dock floats over the stage's foot and the readout over its top-left corner, so Fit
+     keeps the frame (and its grips) clear of both, and recentring centres it in the room
+     between them. fit() measures them; the scroll handler uses the same centre. */
+  var room = { top: 0, bottom: 0 };
+  function measureRoom() {
+    var sr = el.stage.getBoundingClientRect();
+    var top = 0, bottom = 0;
+    if (el.dock.getClientRects().length) bottom = Math.max(0, sr.bottom - el.dock.getBoundingClientRect().top - 16);
+    /* While comment mode is on, its hint sits above the dock: keep the bottom grip clear of it. */
+    var hint = document.getElementById('uh-comment-hint');
+    if (bottom && hint && !hint.hidden) bottom += (hint.offsetHeight || 26) + 8;
+    var last = null;
+    Array.prototype.forEach.call(el.readout.children, function (c) { if (c.getClientRects().length) last = c; });
+    if (last) top = Math.max(0, last.getBoundingClientRect().bottom - sr.top - 30);
+    room = { top: Math.round(top), bottom: Math.round(bottom) };
+  }
+  function viewCentre() {
+    return { x: el.stage.clientWidth / 2, y: (room.top + el.stage.clientHeight - room.bottom) / 2 };
+  }
   /* The frame's box in stage scroll coordinates (the scaler less its margin). */
   function frameBox() {
     return {
@@ -2241,8 +2414,9 @@ window.ultrahandSetup = function (canvas) {
     var own = Math.abs(el.stage.scrollLeft - fitted.l) < 1 && Math.abs(el.stage.scrollTop - fitted.t) < 1;
     if (sized && own) view = { x: fitted.view.x, y: fitted.view.y };
     else if (sized && f.w > 0 && f.h > 0) {
-      view.x = (el.stage.scrollLeft + el.stage.clientWidth / 2 - f.l) / f.w;
-      view.y = (el.stage.scrollTop + el.stage.clientHeight / 2 - f.t) / f.h;
+      var c = viewCentre();
+      view.x = (el.stage.scrollLeft + c.x - f.l) / f.w;
+      view.y = (el.stage.scrollTop + c.y - f.t) / f.h;
     }
     layoutNotes();
   }, { passive: true });
@@ -2259,6 +2433,8 @@ window.ultrahandSetup = function (canvas) {
     var fw = cmp ? concepts[0].parts['uh-frame'].offsetWidth : el.frame.offsetWidth;
     var fh = cmp ? concepts[0].parts['uh-frame'].offsetHeight : el.frame.offsetHeight;
     var inner = stageInner();
+    measureRoom();
+    inner.h = Math.max(1, inner.h - room.top - room.bottom);
     /* Compare mode: the frames in a row, with a fixed gap and the labels' height in stage
        px. When a row would leave each frame under 200px wide on screen, and one frame
        alone fits much larger, they stack in a column that scrolls, and Fit fits one frame.
@@ -2303,13 +2479,14 @@ window.ultrahandSetup = function (canvas) {
     var recentred = st.recenter;
     if (st.recenter) view = { x: 0.5, y: 0.5 };
     st.recenter = false;
-    var a = opts.anchor || { fx: view.x, fy: view.y, cx: stage.clientWidth / 2, cy: stage.clientHeight / 2 };
+    var vc = viewCentre();
+    var a = opts.anchor || { fx: view.x, fy: view.y, cx: vc.x, cy: vc.y };
     st.s = s;
     head = cmp ? st.head || CELL_HEAD : 0;
     var rw = column ? fw : k * fw + gap / s;
     var rh = column ? k * fh + (k * head + gap) / s : fh + head / s;
     /* A column starts at its top, with the first concept in view. */
-    if (recentred && column && !opts.anchor) a.fy = view.y = Math.min(0.5, (a.cy - MARGIN) / (rh * s));
+    if (recentred && column && !opts.anchor) a.fy = view.y = Math.min(0.5, (a.cy - MARGIN - room.top) / (rh * s));
     el.rig.style.width = rw + 'px';
     el.rig.style.height = rh + 'px';
     el.rig.style.setProperty('--s', s);
@@ -2322,12 +2499,13 @@ window.ultrahandSetup = function (canvas) {
     var sl = f.l + a.fx * f.w - a.cx, stp = f.t + a.fy * f.h - a.cy;
     stage.scrollLeft = sl;
     stage.scrollTop = stp;
-    /* The point the stage's centre was meant to show, before the browser rounds the scroll. */
-    view = { x: (sl + stage.clientWidth / 2 - f.l) / f.w, y: (stp + stage.clientHeight / 2 - f.t) / f.h };
+    /* The point the view's centre was meant to show, before the browser rounds the scroll. */
+    view = { x: (sl + vc.x - f.l) / f.w, y: (stp + vc.y - f.t) / f.h };
     fitted = { w: stage.clientWidth, h: stage.clientHeight, l: stage.scrollLeft, t: stage.scrollTop, view: { x: view.x, y: view.y } };
     var pct = Math.round(s * 100) + '%';
     el.zoom.textContent = el.zoomSum.textContent = pct;
-    el.zoomBtn.setAttribute('aria-label', 'Zoom ' + pct);
+    el.zoomBtn.setAttribute('aria-label', 'Zoom ' + pct + (st.zoom === 'fit' ? ', fit' : ''));
+    el.zoomBtn.dataset.sub = st.zoom === 'fit' ? 'Fit: the whole frame in view, never above 100%' : 'Fit, 100% and steps';
     /* The visible readout is hidden from screen readers; this polite status says the zoom
        once it settles, not at every step of a pinch. */
     clearTimeout(zoomLiveTimer);
@@ -2337,7 +2515,6 @@ window.ultrahandSetup = function (canvas) {
     });
     el.zoomOut.setAttribute('aria-disabled', String(s <= ZMIN + 0.001));
     el.zoomIn.setAttribute('aria-disabled', String(s >= ZMAX - 0.001));
-    rovingTabs();
     layoutNotes();
   }
   function labelHeight() {
@@ -2372,7 +2549,11 @@ window.ultrahandSetup = function (canvas) {
     var d = Math.max(-25, Math.min(25, e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY));
     setZoom(Math.min(ZMAX, Math.max(ZMIN, st.s * Math.exp(-d * 0.01))), anchorAt(e.clientX, e.clientY));
   }, { passive: false });
-  if (window.ResizeObserver) new ResizeObserver(function () { if (!drag) fit(); }).observe(el.stage);
+  /* The dock and readout change size with the window and with what they say; Fit follows. */
+  if (window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { if (!drag) fit(); });
+    ro.observe(el.stage); ro.observe(el.dock); ro.observe(el.readout);
+  }
   else window.addEventListener('resize', fit);
 
   /* ---------- Dragging and keyboard resizing ---------- */
@@ -2385,10 +2566,8 @@ window.ultrahandSetup = function (canvas) {
     if (!hd || e.button > 0 || document.body.classList.contains('uh-space')) return;
     e.preventDefault();
     /* preventDefault stops the browser focusing the grip, so focus it here: its arrow
-       keys then carry on from the drag. A W/H field holding an unapplied edit keeps
-       focus, so the edit isn't applied or lost by grabbing a grip. */
-    var ae = document.activeElement;
-    if (!((ae === el.w && dirty.w) || (ae === el.h && dirty.h))) hd.focus({ preventScroll: true });
+       keys then carry on from the drag. */
+    hd.focus({ preventScroll: true });
     hd.setPointerCapture(e.pointerId);
     hd.classList.add('active');
     var edge = hd.dataset.edge;
@@ -2481,57 +2660,234 @@ window.ultrahandSetup = function (canvas) {
     setSize(w, h, 'key');
   });
 
-  /* ---------- Toolbar ---------- */
-  /* Option text: the label without any size it ends with, then the full size once. */
+  /* ---------- Dock: frame sizes ---------- */
+  /* A preset's name: its label without any size it ends with. */
   function presetName(p) {
     return String(p.label || p.id).replace(/\s*·\s*\d+(\s*[×x]\s*\d+)?\s*$/, '');
   }
-  /* Below 800px the picker is narrow and W × H sits beside it, so options give names only. */
-  var shortNames = window.matchMedia("(max-width: 799px)");
-  function presetText(p) {
-    return shortNames.matches ? presetName(p) : presetName(p) + ' · ' + p.width + '×' + p.height;
+  function presetDims(p) { return p.width + '×' + p.height; }
+  /* Icons drawn from what a preset is: its frame and platform, or what its group is called. */
+  var PICONS = {
+    'phone-s': '<rect x="5" y="3" width="6" height="10" rx="1.2"/><path d="M7.3 11h1.4"/>',
+    'phone-m': '<rect x="4.5" y="2" width="7" height="12" rx="1.4"/><path d="M7.2 12h1.6"/>',
+    'phone-l': '<rect x="3.75" y="1.25" width="8.5" height="13.5" rx="1.6"/><path d="M7 12.75h2"/>',
+    tablet: '<rect x="2.5" y="2" width="11" height="12" rx="1.5"/><path d="M7 12h2"/>',
+    split: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M6.5 2.5v11"/><rect class="uh-fill" x="2" y="3" width="4" height="10"/>',
+    laptop: '<rect x="3" y="3" width="10" height="7" rx="1"/><path d="M1.5 12.5h13"/>',
+    monitor: '<rect x="1.5" y="2.5" width="13" height="8.5" rx="1"/><path d="M6 14h4M8 11v3"/>',
+    half: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M8 2.5v11"/><rect class="uh-fill" x="2" y="3" width="5.5" height="10"/>',
+    browser: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5.5h13"/>',
+    check: '<rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8.2l2 2 4-4.4"/>',
+    zoom: '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><path d="M1.5 5h13"/><text x="8" y="11.6" text-anchor="middle">4×</text>',
+    keyboard: '<rect x="1.5" y="3.5" width="13" height="9" rx="1.2"/><path d="M4 9.5h8M4 7h.01M6.7 7h.01M9.3 7h.01M12 7h.01"/>',
+    short: '<rect x="1.5" y="4.5" width="13" height="7" rx="1"/><path d="M1.5 6.5h13"/>',
+    small: '<rect x="4" y="4" width="8" height="8" rx="1"/><path d="M4 6h8"/>'
+  };
+  function icon(name) { return '<svg viewBox="0 0 16 16" aria-hidden="true">' + (PICONS[name] || PICONS.browser) + '</svg>'; }
+  function presetIcon(p) {
+    var t = (p.id + ' ' + (p.label || '')).toLowerCase();
+    var kind = FRAMES.indexOf(p.frame) >= 0 ? p.frame : defaultFrame;
+    if (/zoom|400|reflow/.test(t)) return 'zoom';
+    if (/keyboard/.test(t)) return 'keyboard';
+    if (kind === 'phone') return p.width <= 370 ? 'phone-s' : p.width <= 410 ? 'phone-m' : 'phone-l';
+    if (kind === 'tablet') return p.split && p.split.width > p.width ? 'split' : 'tablet';
+    if (kind === 'none') return 'browser';
+    if (/half|snap|split/.test(t)) return 'half';
+    if (/short/.test(t)) return 'short';
+    if (/min/.test(t)) return 'small';
+    if (/laptop|macbook|notebook/.test(t)) return 'laptop';
+    if (/browser|web/.test(t)) return 'browser';
+    return 'monitor';
   }
-  function labelPresets() {
-    Array.prototype.forEach.call(el.presets.querySelectorAll('option:not([data-custom])'), function (o) {
-      var p = presets.filter(function (x) { return x.id === o.value; })[0];
-      if (p) o.textContent = presetText(p);
-    });
+  function groupIcon(g) {
+    var n = g.name.toLowerCase();
+    if (g.presets.length === 1 && !/check/.test(n)) return presetIcon(g.presets[0]);
+    if (/check/.test(n)) return 'check';
+    if (/laptop/.test(n)) return 'laptop';
+    if (/split|half|snap|window/.test(n)) return /split/.test(n) && g.presets[0].frame === 'tablet' ? 'split' : 'half';
+    if (/desktop|monitor/.test(n)) return 'monitor';
+    if (/web|browser/.test(n)) return 'browser';
+    if (/tablet|full screen|ipad/.test(n)) return 'tablet';
+    if (/phone|mobile/.test(n)) return 'phone-m';
+    return presetIcon(g.presets[0]);
   }
-  if (shortNames.addEventListener) shortNames.addEventListener('change', labelPresets);
-  /* One grouped select: presets can run to a dozen, too many for a row of buttons. */
+  /* One button per preset group: a group of one picks its size; a larger group opens a list
+     of its sizes. The group holding the current size shows selected. */
+  var pgroups = [];
+  function groupOfPreset(p) {
+    for (var i = 0; i < pgroups.length; i++) if (pgroups[i].presets.indexOf(p) >= 0) return pgroups[i];
+    return null;
+  }
+  function listRow(p) {
+    return '<button type="button" role="radio" aria-checked="false" tabindex="-1" data-preset-id="' + esc(p.id) + '"' +
+      ' aria-label="' + esc(presetName(p) + ', ' + p.width + ' by ' + p.height) + '">' + icon(presetIcon(p)) +
+      '<span>' + esc(presetName(p)) + '</span><span class="uh-dim uh-mono" aria-hidden="true">' + presetDims(p) + '</span>' + TICK + '</button>';
+  }
   function buildPresets() {
-    var custom = document.createElement('option');
-    custom.value = '';
-    custom.disabled = true;
-    custom.dataset.custom = '';
-    el.presets.append(custom);
-    var groups = [];
-    var byGroup = {};
+    var byKey = {};
     presets.forEach(function (p) {
-      var g = p.group || '';
-      if (!byGroup[g]) { byGroup[g] = []; groups.push(g); }
-      byGroup[g].push(p);
+      var k = p.group ? 'g:' + p.group : 'p:' + p.id;
+      if (!byKey[k]) { byKey[k] = { name: p.group || presetName(p), named: !!p.group, presets: [] }; pgroups.push(byKey[k]); }
+      byKey[k].presets.push(p);
     });
-    groups.forEach(function (g) {
-      var parent = el.presets;
-      if (g) {
-        parent = document.createElement('optgroup');
-        parent.label = g;
-        el.presets.append(parent);
+    pgroups.forEach(function (g, gi) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.pgroup = String(gi);
+      b.tabIndex = -1;
+      b.setAttribute('aria-pressed', 'false');
+      b.innerHTML = icon(groupIcon(g));
+      if (g.presets.length > 1) {
+        b.setAttribute('aria-haspopup', 'dialog');
+        b.setAttribute('aria-expanded', 'false');
+        b.setAttribute('aria-controls', 'uh-group-pop');
+        b.dataset.tip = g.name;
+        b.dataset.sub = g.presets.length + ' sizes';
+      } else {
+        var p = g.presets[0];
+        b.dataset.tip = (g.named && g.name !== presetName(p) ? g.name + ': ' : '') + presetName(p) + ' · ' + presetDims(p);
+        b.setAttribute('aria-label', (g.named && g.name !== presetName(p) ? g.name + ': ' : '') + presetName(p) + ', ' + p.width + ' by ' + p.height);
       }
-      byGroup[g].forEach(function (p) {
-        var o = document.createElement('option');
-        o.value = p.id;
-        o.textContent = presetText(p);
-        parent.append(o);
+      g.btn = b;
+      el.presets.append(b);
+    });
+    tagPresets();
+    /* The fold (under 640px): every size in one list, under its group's name. */
+    var h = '';
+    pgroups.forEach(function (g) {
+      if (g.named) h += '<h3 aria-hidden="true">' + esc(g.name) + '</h3>';
+      g.presets.forEach(function (p) { h += listRow(p); });
+    });
+    el.sizeList.innerHTML = h;
+    var none = presets.length === 0;
+    el.presets.hidden = none;
+    if (none) el.presets.style.display = 'none';
+  }
+  /* Buttons whose icons are the same shape (the small, medium and large phone are one
+     outline at three heights) get a 10px tag, so they tell apart without a tooltip: the
+     name's first letter (S, M, L), or the width when the letters clash. */
+  function tagPresets() {
+    var fam = {};
+    pgroups.forEach(function (g) {
+      var k = groupIcon(g).replace(/-[sml]$/, '');
+      (fam[k] = fam[k] || []).push(g);
+    });
+    Object.keys(fam).forEach(function (k) {
+      var set = fam[k];
+      if (set.length < 2) return;
+      var name = function (g) { return g.presets.length > 1 ? g.name : presetName(g.presets[0]); };
+      var letters = set.map(function (g) { return (name(g).match(/[A-Za-z0-9]/) || [''])[0].toUpperCase(); });
+      var clash = letters.some(function (l, i) { return !l || letters.indexOf(l) !== i; });
+      set.forEach(function (g, i) {
+        var t = document.createElement('span');
+        t.className = 'uh-ptag';
+        t.setAttribute('aria-hidden', 'true');
+        t.textContent = clash ? String(g.presets[0].width) : letters[i];
+        g.btn.append(t);
       });
     });
-    el.presets.addEventListener('change', function () {
-      var p = presets.filter(function (x) { return x.id === el.presets.value; })[0];
-      if (p) usePreset(p);
-    });
-    el.presetsWrap.hidden = presets.length === 0;
   }
+  function presetById(id) { return presets.filter(function (x) { return x.id === id; })[0] || null; }
+  function syncPresets() {
+    var cur = st.preset, cg = cur ? groupOfPreset(cur) : null;
+    var tab = null;
+    pgroups.forEach(function (g) {
+      var on = g === cg;
+      g.btn.setAttribute('aria-pressed', String(on));
+      if (g.presets.length > 1) {
+        g.btn.setAttribute('aria-label', g.name + ', ' + g.presets.length + ' sizes' + (on ? ', ' + presetName(cur) + ' selected' : ''));
+        g.btn.dataset.sub = g.presets.length + ' sizes' + (on ? ' · now ' + presetName(cur) + ' · ' + presetDims(cur) : '');
+      }
+      if (on) tab = g.btn;
+    });
+    tab = tab || (pgroups[0] && pgroups[0].btn);
+    var foc = el.presets.contains(document.activeElement) ? document.activeElement : null;
+    pgroups.forEach(function (g) { g.btn.tabIndex = (foc ? g.btn === foc : g.btn === tab) ? 0 : -1; });
+    [el.sizeList, el.groupList].forEach(function (list) {
+      Array.prototype.forEach.call(list.querySelectorAll('[data-preset-id]'), function (b) {
+        var on = !!cur && b.dataset.presetId === cur.id;
+        b.setAttribute('aria-checked', String(on));
+        b.tabIndex = on ? 0 : -1;
+      });
+      if (!list.querySelector('[tabindex="0"]') && list.querySelector('[data-preset-id]')) list.querySelector('[data-preset-id]').tabIndex = 0;
+    });
+    var name = cur ? presetName(cur) : 'Custom size';
+    el.sizeIco.innerHTML = cur ? icon(presetIcon(cur)) : icon('monitor');
+    el.sizeBtn.setAttribute('aria-label', 'Frame size: ' + name + ', ' + st.w + ' by ' + st.h);
+    el.sizeBtn.dataset.tip = 'Frame size: ' + name;
+    el.sizeBtn.dataset.sub = st.w + '×' + st.h + ' · Rotate and Shortcuts are in here too';
+  }
+  /* The group button's list: its sizes, the current one ticked. */
+  var listGroup = null;
+  function openGroup(g) {
+    listGroup = g;
+    el.groupTitle.textContent = g.name;
+    el.groupList.innerHTML = g.presets.map(listRow).join('');
+    syncPresets();
+    togglePop(el.groupPop, g.btn);
+  }
+  /* Arrows move between the dock's size buttons (one Tab stop); Enter or Space presses one. */
+  el.presets.addEventListener('keydown', function (e) {
+    var items = pgroups.map(function (g) { return g.btn; });
+    var i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    var j = -1;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % items.length;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + items.length) % items.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = items.length - 1;
+    if (j < 0) return;
+    e.preventDefault();
+    items.forEach(function (b) { b.tabIndex = -1; });
+    items[j].tabIndex = 0;
+    items[j].focus();
+  });
+  el.presets.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-pgroup]');
+    if (!b) return;
+    var g = pgroups[+b.dataset.pgroup];
+    if (g.presets.length > 1) openGroup(g);
+    else usePreset(g.presets[0]);
+  });
+  /* A radio list (the size lists, Preview's rows, Canvas colors): arrows move and pick,
+     click, Enter or Space picks. onPick(button, byArrow). */
+  function wireRadio(group, onPick) {
+    group.addEventListener('click', function (e) {
+      var b = e.target.closest('[role="radio"]');
+      if (b && group.contains(b) && b.getAttribute('aria-disabled') !== 'true') onPick(b, false);
+    });
+    group.addEventListener('keydown', function (e) {
+      var items = Array.prototype.filter.call(group.querySelectorAll('[role="radio"]'), function (b) { return b.getClientRects().length; });
+      var i = items.indexOf(e.target.closest('[role="radio"]'));
+      if (i < 0) return;
+      var j = -1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % items.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + items.length) % items.length;
+      else if (e.key === 'Home') j = 0;
+      else if (e.key === 'End') j = items.length - 1;
+      if (j < 0) return;
+      e.preventDefault();
+      items.forEach(function (b) { b.tabIndex = -1; });
+      items[j].tabIndex = 0;
+      items[j].focus();
+      items[j].scrollIntoView({ block: 'nearest' });
+      onPick(items[j], true);
+    });
+  }
+  function pickPreset(b, byArrow) {
+    var p = presetById(b.dataset.presetId);
+    if (!p) return;
+    /* The arrows only move focus; Enter, Space or a click applies and closes. */
+    if (byArrow) return;
+    if (p !== st.preset || st.resized || st.landscape) usePreset(p);
+    closePop(true);
+  }
+  wireRadio(el.sizeList, pickPreset);
+  wireRadio(el.groupList, pickPreset);
+  function doRotate(b) { if (b.getAttribute('aria-disabled') !== 'true') rotate(); }
+  el.rotate.addEventListener('click', function () { doRotate(el.rotate); });
+  el.sizeRotate.addEventListener('click', function () { doRotate(el.sizeRotate); });
+
   /* States (default, loading, empty, error…): elements with data-show-state="a b" are
      shown only in those states; setup code can also listen with onState. */
   function setState(id) {
@@ -2548,43 +2904,35 @@ window.ultrahandSetup = function (canvas) {
     render();
   }
   states.forEach(function (s) {
-    var opt = document.createElement('option');
-    opt.value = s.id;
-    opt.textContent = s.label;
-    el.state.append(opt);
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', 'false');
+    b.dataset.state = s.id;
+    b.textContent = s.label;
+    el.state.append(b);
   });
-  el.stateWrap.hidden = states.length < 2;
-  el.state.addEventListener('change', function () { setState(el.state.value); });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-text]'), function (b) {
-    b.addEventListener('click', function () { st.textScale = Number(b.dataset.text) || 1; render(); });
-  });
+  el.state.hidden = el.stateLabel.hidden = states.length < 2;
+  if (states.length < 2) el.state.style.display = el.stateLabel.style.display = 'none';
+  wireRadio(el.state, function (b) { setState(b.dataset.state); });
+  wireRadio(byId('uh-schemes'), function (b) { st.scheme = b.dataset.scheme; render(); });
+  wireRadio(byId('uh-texts'), function (b) { st.textScale = Number(b.dataset.text) || 1; render(); });
   el.targets.addEventListener('click', function () { st.showTargets = !st.showTargets; render(); });
-
-  /* An empty or invalid entry reverts; a value past the limits is clamped, and the field
-     always shows the size the screen is really at afterwards. Esc reverts an edit. */
-  function writeBack() { dirty.w = dirty.h = false; el.w.value = st.w; el.h.value = st.h; }
-  function applyInput(input) {
-    dirty[input === el.w ? 'w' : 'h'] = false;
-    var raw = input.value.trim();
-    var n = Number(raw);
-    if (raw !== '' && isFinite(n) && n > 0) {
-      setSize(input === el.w ? n : st.w, input === el.h ? n : st.h, 'input');
-    }
-    writeBack();
-  }
-  [el.w, el.h].forEach(function (input) {
-    input.setAttribute('aria-describedby', 'uh-flag');
-    input.addEventListener('input', function () { dirty[input === el.w ? 'w' : 'h'] = true; });
-    input.addEventListener('change', function () { applyInput(input); });
-    input.addEventListener('keydown', function (e) {
-      /* With no edit to revert, Esc is left to the page, which moves focus out of the field. */
-      if (e.key === 'Escape' && input.value !== String(input === el.w ? st.w : st.h)) { e.preventDefault(); writeBack(); input.select(); }
+  el.previewReset.addEventListener('click', function () {
+    if (el.previewReset.getAttribute('aria-disabled') === 'true') return;
+    st.scheme = defaultScheme; st.textScale = 1; st.showTargets = false;
+    if (states.length && st.state !== states[0].id) setState(states[0].id); else render();
+    /* Reset greys itself out; focus stays in the panel, on the first row. */
+    var first = el.previewMenu.querySelector('[role="radio"][aria-checked="true"]');
+    if (first && first.getClientRects().length) first.focus();
+  });
+  /* Roving Tab stops for the radio rows: the checked one takes Tab. */
+  function roveRadios() {
+    Array.prototype.forEach.call(document.querySelectorAll('#uh-states, #uh-schemes, #uh-texts, #uh-theme'), function (g) {
+      var items = g.querySelectorAll('[role="radio"]'), on = g.querySelector('[aria-checked="true"]') || items[0];
+      Array.prototype.forEach.call(items, function (b) { b.tabIndex = b === on ? 0 : -1; });
     });
-  });
-  el.rotate.addEventListener('click', rotate);
-  Array.prototype.forEach.call(document.querySelectorAll('[data-scheme]'), function (b) {
-    b.addEventListener('click', function () { st.scheme = b.dataset.scheme; render(); });
-  });
+  }
   Array.prototype.forEach.call(document.querySelectorAll('[data-zoom]'), function (b) {
     b.addEventListener('click', function () { setZoom(b.dataset.zoom === 'fit' ? 'fit' : Number(b.dataset.zoom)); });
   });
@@ -2596,7 +2944,7 @@ window.ultrahandSetup = function (canvas) {
   /* Zoom shortcuts take a modifier, so they never fire while typing (WCAG 2.1.4). They
      act on the canvas only while the pointer is over the stage or focus is in it (the
      screen included); elsewhere they are the browser's page zoom, which is the way to
-     enlarge the toolbar. */
+     enlarge the dock. */
   /* The last pointer position, hit-tested at key time: enter/leave events are skipped
      while a grip holds pointer capture. */
   var pointerAt = null;
@@ -2620,9 +2968,9 @@ window.ultrahandSetup = function (canvas) {
     flashZoom();
   });
   function flashZoom() {
-    el.gZoom.dataset.flash = '';
+    el.zoomBtn.dataset.flash = ''; el.zoomPop.dataset.flash = '';
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () { delete el.gZoom.dataset.flash; }, 300);
+    flashTimer = setTimeout(function () { delete el.zoomBtn.dataset.flash; delete el.zoomPop.dataset.flash; }, 300);
   }
 
   /* ---------- Panning ---------- */
@@ -2637,7 +2985,7 @@ window.ultrahandSetup = function (canvas) {
   /* A toolbar button or grip keeps focus after a click, where Space would press it. With
      the pointer on the stage, Space pans instead: Space-drag is the canvas's own gesture. */
   function panOverControl(t) {
-    return overStage() && t.matches('button, .uh-handle, .uh-divider') && (el.bar.contains(t) || el.rig.contains(t));
+    return overStage() && t.matches('button, .uh-handle, .uh-divider') && (el.dock.contains(t) || el.rig.contains(t));
   }
   document.addEventListener('keydown', function (e) {
     /* Nothing reaches the screen while panning, so a held Space never types into it. */
@@ -2692,7 +3040,7 @@ window.ultrahandSetup = function (canvas) {
   /* Stop the browser's middle-click autoscroll. */
   el.stage.addEventListener('mousedown', function (e) { if (e.button === 1) e.preventDefault(); });
 
-  /* ---------- Toolbar keyboard ---------- */
+  /* ---------- Concept bar keyboard ---------- */
   /* Each segmented group is one tab stop; arrow keys move between its buttons. */
   function rovingTabs() {
     Array.prototype.forEach.call(document.querySelectorAll('.uh-seg'), function (g) {
@@ -2718,106 +3066,323 @@ window.ultrahandSetup = function (canvas) {
     });
   });
 
-  /* ---------- View menu and shortcuts list ---------- */
-  /* Disclosure buttons (APG disclosure pattern): the button toggles its panel; Esc or a
-     press outside closes it, and Esc puts focus back on the button. The View menu only
-     exists below 1024px; above that its controls sit in the toolbar. */
-  function disclosure(wrap, btn, isOpen, setOpen) {
-    function close(refocus) {
-      if (!isOpen()) return;
-      setOpen(false);
-      btn.setAttribute('aria-expanded', 'false');
-      /* Notes opened from the Preview menu (narrowest windows): its button is hidden. */
-      if (refocus) (onShow(btn) ? btn : standIn(btn, []) || btn).focus();
-    }
-    btn.addEventListener('click', function () {
-      var open = !isOpen();
-      setOpen(open);
-      btn.setAttribute('aria-expanded', String(open));
-    });
-    wrap.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && isOpen()) { e.preventDefault(); e.stopPropagation(); close(true); }
-    });
-    document.addEventListener('pointerdown', function (e) { if (!wrap.contains(e.target)) close(false); });
-    wrap.addEventListener('focusout', function (e) {
-      /* A Go to control's screen change can pull focus into the screen for a moment;
-         keepFocus brings it back, so the menu stays open. */
-      if (keepingFocus) return;
-      if (e.relatedTarget && !wrap.contains(e.relatedTarget)) close(false);
-    });
-    return { open: function () { if (!isOpen()) btn.click(); }, close: close };
-  }
-  /* The Preview menu (below 1024px) and the frame-size and zoom folds (narrowest windows). */
-  [[el.preview, el.previewBtn], [el.gFrame, el.sizeBtn], [el.zoomWrap, el.zoomBtn], [el.navWrap, el.navBtn]].forEach(function (d) {
-    var wrap = d[0];
-    disclosure(wrap, d[1],
-      function () { return wrap.hasAttribute('data-open'); },
-      function (v) { if (v) wrap.setAttribute('data-open', ''); else wrap.removeAttribute('data-open'); });
-  });
-  var help = disclosure(el.help, el.helpBtn,
-    function () { return !el.keys.hidden; },
-    function (v) { el.keys.hidden = !v; });
-
-  /* Focus that folds away: as the window narrows or widens, toolbar controls move into and
-     out of folds and menus. A focused control that stops showing hands focus to whatever
-     shows it now (WCAG 2.4.3): a folded control to its fold's button, a fold button that
-     goes to its controls, Notes to its twin in the Preview menu (or to Preview, menu shut). */
+  /* ---------- Panels ---------- */
+  /* Each dock button with a panel opens it above the dock, centred on the button and kept in
+     the window. One is open at a time. Esc closes it and puts focus back on its button; a
+     press outside or focus moving away closes it. On opening, focus goes to the checked
+     item (or the current screen), scrolled into view; arrows move inside. */
+  var IS_MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  var KEYNAMES = { Mod: IS_MAC ? '⌘' : 'Ctrl', Shift: IS_MAC ? '⇧' : 'Shift' };
+  var openPop = null;
   function onShow(e) { return !!(e && e.getClientRects().length); }
-  function tabStop(e) { return e.tabIndex >= 0 && !e.disabled && onShow(e); }
-  function standIn(a, seen) {
-    if (onShow(a)) return a;
-    if (seen.indexOf(a) >= 0) return null;
-    seen.push(a);
-    var ctl = a.getAttribute('aria-controls'), i, r;
-    if (ctl) {
-      /* The controls this one opens, where they've joined the bar (the fold is display:
-         contents), then a twin that opens the same. */
-      var inside = byId(ctl);
-      if (inside && !inside.contains(a) && getComputedStyle(inside).display === 'contents') {
-        var stops = inside.querySelectorAll('button, input, select, textarea, [tabindex]');
-        for (i = 0; i < stops.length; i++) if (tabStop(stops[i])) return stops[i];
+  function placePop(panel, trigger) {
+    var W = window.innerWidth;
+    var d = el.dock.getBoundingClientRect(), t = (onShow(trigger) ? trigger : el.dock).getBoundingClientRect();
+    panel.style.maxHeight = Math.max(120, d.top - 20) + 'px';
+    panel.style.left = '0px';
+    var pw = panel.offsetWidth;
+    panel.style.left = Math.round(Math.max(8, Math.min(W - pw - 8, t.left + t.width / 2 - pw / 2))) + 'px';
+    panel.style.top = 'auto';
+    panel.style.bottom = Math.round(window.innerHeight - d.top + 8) + 'px';
+  }
+  function openPopover(panel, trigger) {
+    if (openPop && openPop.panel === panel && openPop.trigger === trigger) return;
+    if (openPop) closePop(false);
+    hideTip();
+    panel.hidden = false;
+    trigger.setAttribute('aria-expanded', 'true');
+    openPop = { panel: panel, trigger: trigger };
+    document.body.setAttribute('data-pop-open', '');
+    if (panel.uhOpen) panel.uhOpen();
+    roveRadios();
+    placePop(panel, trigger);
+    var target = ['[data-autofocus]', '[role="radio"][aria-checked="true"]', '[aria-current="true"]', '[aria-pressed="true"]', '[role="radio"]', 'button:not([aria-disabled="true"])']
+      .map(function (q) {
+        return Array.prototype.filter.call(panel.querySelectorAll(q), function (x) { return onShow(x); })[0];
+      }).filter(Boolean)[0];
+    if (target) { target.focus({ preventScroll: true }); target.scrollIntoView({ block: 'nearest' }); }
+  }
+  function closePop(refocus) {
+    if (!openPop) return;
+    var o = openPop;
+    openPop = null;
+    document.body.removeAttribute('data-pop-open');
+    o.panel.hidden = true;
+    o.trigger.setAttribute('aria-expanded', 'false');
+    if (o.panel.uhClose) o.panel.uhClose();
+    if (refocus) {
+      var to = standIn(o.trigger);
+      /* Back on its button with no tooltip: the viewer just dismissed something there. */
+      if (to) { tipSuppress = to; to.focus({ preventScroll: true }); }
+    }
+  }
+  function togglePop(panel, trigger) {
+    if (openPop && openPop.panel === panel && openPop.trigger === trigger) closePop(true);
+    else openPopover(panel, trigger);
+  }
+  function isOpen(panel) { return !!openPop && openPop.panel === panel; }
+  Array.prototype.forEach.call(document.querySelectorAll('.uh-pop'), function (panel) {
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape' || !isOpen(panel)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      closePop(true);
+    });
+    /* Tab past either end leaves the panel for the dock: back to its button, or on to the
+       dock control after it, as if the panel sat right after its button. */
+    panel.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab' || !isOpen(panel)) return;
+      var stops = Array.prototype.filter.call(panel.querySelectorAll('button, input, [tabindex]'), function (x) {
+        return x.tabIndex >= 0 && !x.disabled && onShow(x);
+      });
+      var a = document.activeElement;
+      var out = e.shiftKey ? (a === stops[0] || a === panel.querySelector('[data-autofocus]')) : a === stops[stops.length - 1];
+      if (!out) return;
+      e.preventDefault();
+      var trig = openPop.trigger;
+      closePop(false);
+      if (e.shiftKey) { trig.focus(); return; }
+      var dock = Array.prototype.filter.call(el.dock.querySelectorAll('button'), function (x) { return x.tabIndex >= 0 && onShow(x); });
+      var next = dock[dock.indexOf(trig) + 1];
+      (next || trig).focus();
+    });
+    panel.addEventListener('focusout', function (e) {
+      if (!isOpen(panel) || keepingFocus) return;
+      var to = e.relatedTarget;
+      if (to) {
+        if (!panel.contains(to) && to !== openPop.trigger) closePop(false);
+        return;
       }
-      var twins = el.bar.querySelectorAll('[aria-controls="' + ctl + '"]');
-      for (i = 0; i < twins.length; i++) if (twins[i] !== a && (r = standIn(twins[i], seen))) return r;
-    }
-    /* The button of the fold or menu it sits in. */
-    for (var p = a.parentElement; p && p !== el.bar; p = p.parentElement) {
-      var opener = p.id && el.bar.querySelector('[aria-controls="' + p.id + '"]');
-      if (opener && opener !== a && (r = standIn(opener, seen))) return r;
-    }
-    return null;
-  }
-  /* Browsers differ on when a hidden control loses focus, so the last one focused in the
-     bar is kept until focus or a press goes elsewhere. */
-  var barFocus = null;
-  el.bar.addEventListener('focusin', function (e) { barFocus = e.target; });
-  el.bar.addEventListener('focusout', function (e) { if (e.relatedTarget) barFocus = null; });
-  document.addEventListener('pointerdown', function (e) { if (barFocus && e.target !== barFocus) barFocus = null; }, true);
-  function keepBarFocus() {
-    var a = document.activeElement;
-    if (!a || a === document.body) a = barFocus;
-    if (!a || !el.bar.contains(a) || onShow(a)) return;
-    /* A popover whose button has gone closes with it. */
-    if (a.getAttribute('aria-expanded') === 'true') a.click();
-    var to = standIn(a, []);
-    if (to) to.focus({ preventScroll: true });
-  }
-  ['(max-width: 1023px)', '(max-width: 959px)', '(max-width: 639px)', '(max-width: 449px)', '(max-width: 399px)'].forEach(function (q) {
-    var m = window.matchMedia(q);
-    if (m.addEventListener) m.addEventListener('change', keepBarFocus);
+      /* Focus that went nowhere (a press on the panel's own text keeps it open). */
+      setTimeout(function () {
+        if (!isOpen(panel)) return;
+        var a = document.activeElement;
+        if (a && a !== document.body && !panel.contains(a) && a !== openPop.trigger) closePop(false);
+      }, 0);
+    });
   });
+  document.addEventListener('pointerdown', function (e) {
+    if (!openPop) return;
+    var path = e.composedPath ? e.composedPath() : [e.target];
+    if (path.indexOf(openPop.panel) >= 0 || path.indexOf(openPop.trigger) >= 0) return;
+    closePop(false);
+  });
+  el.sizeBtn.addEventListener('click', function () { togglePop(el.sizePop, el.sizeBtn); });
+  el.zoomBtn.addEventListener('click', function () { togglePop(el.zoomPop, el.zoomBtn); });
+  el.previewBtn.addEventListener('click', function () { togglePop(el.previewMenu, el.previewBtn); });
+  el.navBtn.addEventListener('click', function () { togglePop(el.navPop, el.navBtn); });
+  el.helpBtn.addEventListener('click', function () { togglePop(el.keys, el.helpBtn); });
+  /* Shortcuts in the fold (under 640px) opens the help panel over the fold's button. */
+  el.sizeHelp.addEventListener('click', function () { openHelp(); });
+  function openHelp() { openPopover(el.keys, onShow(el.helpBtn) ? el.helpBtn : el.sizeBtn); }
+  el.groupPop.uhClose = function () { listGroup = null; };
+  el.navPop.uhOpen = function () {
+    pick.q = '';
+    el.navQ.value = '';
+    pick.g = currentScreen ? navSet.groupOf[currentScreen.dataset.screen] || 0 : 0;
+    renderPicker();
+    sizePicker();
+  };
+  /* The Zoom panel's buttons: Fit never zooms past 100%. */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-zoom]'), function (b) {
+    b.addEventListener('click', function () { setZoom(b.dataset.zoom === 'fit' ? 'fit' : Number(b.dataset.zoom)); });
+  });
+  [[el.zoomIn, 1], [el.zoomOut, -1]].forEach(function (z) {
+    z[0].addEventListener('click', function () {
+      if (z[0].getAttribute('aria-disabled') !== 'true') zoomStep(z[1]);
+    });
+  });
+  /* Arrows move between the Zoom panel's buttons. */
+  el.zoomPop.addEventListener('keydown', function (e) {
+    var items = Array.prototype.slice.call(el.zoomPop.querySelectorAll('button'));
+    var i = items.indexOf(document.activeElement);
+    if (i < 0) return;
+    var d = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    items[(i + d + items.length) % items.length].focus();
+  });
+  /* The same arrows in the Preview panel's last row: Hit targets, then Reset. */
+  el.previewMenu.addEventListener('keydown', function (e) {
+    if (e.target !== el.targets && e.target !== el.previewReset) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    (e.target === el.targets ? el.previewReset : el.targets).focus();
+  });
+
+  /* ---------- Tooltips ---------- */
+  /* Every dock and panel control has one (no title attributes): after 150ms of hover,
+     at once on keyboard focus, and at once from one to the next while one shows. It stays
+     while the pointer is on it or its control, and Esc hides it (WCAG 1.4.13). Above dock
+     controls, beside controls in a panel, kept in the window. A tooltip only repeats what a
+     control's label or the readout says, plus its keys. */
+  var tipFor = null, tipShowT = 0, tipHideT = 0, tipLast = 0, tipSuppress = null;
+  function tipShown() { return !el.tip.hidden; }
+  function keyCaps(spec) {
+    return spec.split(' ').map(function (k) { return '<kbd>' + esc(KEYNAMES[k] || k) + '</kbd>'; }).join('');
+  }
+  function tipHTML(t) {
+    var h = '<div class="uh-tip-row"><span>' + esc(t.dataset.tip) + '</span>' +
+      (t.dataset.keys ? '<span class="uh-tip-keys">' + t.dataset.keys.split(' / ').map(keyCaps).join(' ') + '</span>' : '') + '</div>';
+    if (t.dataset.sub) h += '<div class="uh-tip-sub">' + esc(t.dataset.sub) + '</div>';
+    return h;
+  }
+  function placeTip(t) {
+    var r = t.getBoundingClientRect(), W = window.innerWidth, H = window.innerHeight, tip = el.tip;
+    tip.style.left = '0px'; tip.style.top = '0px';
+    var tw = tip.offsetWidth, th = tip.offsetHeight;
+    var x, y;
+    var pop = t.closest('.uh-pop');
+    if (pop) {
+      /* In a panel: beside the control, so the rows above and below stay in view. */
+      x = r.right + 8;
+      if (x + tw > W - 8) x = r.left - tw - 8;
+      if (x < 8) {
+        x = Math.max(8, Math.min(W - tw - 8, r.left + r.width / 2 - tw / 2));
+        y = r.top - th - 6;
+        if (y < 4) y = r.bottom + 6;
+      } else y = Math.max(4, Math.min(H - th - 4, r.top + r.height / 2 - th / 2));
+    } else {
+      x = Math.max(8, Math.min(W - tw - 8, r.left + r.width / 2 - tw / 2));
+      y = r.top - th - 6;
+      /* Over a dock control, clear of an open panel. */
+      if (openPop && el.dock.contains(t)) {
+        var p = openPop.panel.getBoundingClientRect();
+        if (x < p.right && x + tw > p.left && y + th > p.top) y = p.top - th - 6;
+      }
+      if (y < 4) y = r.bottom + 6;
+    }
+    tip.style.left = Math.round(x) + 'px';
+    tip.style.top = Math.round(y) + 'px';
+  }
+  function describe(t, on) {
+    var ids = (t.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== 'uh-tip'; });
+    if (on) ids.push('uh-tip');
+    if (ids.length) t.setAttribute('aria-describedby', ids.join(' ')); else t.removeAttribute('aria-describedby');
+  }
+  function showTip(t) {
+    clearTimeout(tipShowT); clearTimeout(tipHideT);
+    if (!t.dataset.tip || t.getAttribute('aria-expanded') === 'true' || !onShow(t)) return;
+    if (tipFor && tipFor !== t) describe(tipFor, false);
+    tipFor = t;
+    el.tip.innerHTML = tipHTML(t);
+    el.tip.hidden = false;
+    placeTip(t);
+    describe(t, true);
+  }
+  function hideTip() {
+    clearTimeout(tipShowT); clearTimeout(tipHideT);
+    if (tipFor) { describe(tipFor, false); tipLast = Date.now(); }
+    tipFor = null;
+    el.tip.hidden = true;
+  }
+  function tipWarm() { return tipShown() || Date.now() - tipLast < 400; }
+  document.addEventListener('pointerover', function (e) {
+    if (e.pointerType === 'touch') return;
+    if (el.tip.contains(e.target)) { clearTimeout(tipHideT); return; }
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (!t || t === tipSuppress) return;
+    if (t === tipFor) { clearTimeout(tipHideT); return; }
+    clearTimeout(tipShowT);
+    if (tipWarm()) showTip(t); else tipShowT = setTimeout(function () { showTip(t); }, 150);
+  });
+  document.addEventListener('pointerout', function (e) {
+    var from = (e.target.closest && e.target.closest('[data-tip]')) || (el.tip.contains(e.target) ? el.tip : null);
+    if (!from) return;
+    var to = e.relatedTarget;
+    if (to && from.contains(to)) return;
+    if (from === tipSuppress) tipSuppress = null;
+    clearTimeout(tipShowT);
+    if (tipFor && to && (el.tip.contains(to) || tipFor.contains(to))) return;
+    tipHideT = setTimeout(hideTip, 120);
+  });
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    if (t && !el.tip.contains(e.target)) { tipSuppress = t; hideTip(); }
+  }, true);
+  document.addEventListener('focusin', function (e) {
+    var t = e.target.closest && e.target.closest('[data-tip]');
+    var kb = false;
+    try { kb = e.target.matches(':focus-visible'); } catch (err) { kb = true; }
+    if (t && kb && t !== tipSuppress) showTip(t);
+    else if (tipFor && !tipFor.contains(e.target)) hideTip();
+  });
+  document.addEventListener('focusout', function (e) {
+    if (tipFor && !(e.relatedTarget && tipFor.contains(e.relatedTarget))) hideTip();
+    if (e.target === tipSuppress) tipSuppress = null;
+  });
+  /* Esc hides a tooltip, wherever focus is (it stays hidden until the pointer or focus moves
+     on). Inside an open panel the same press also closes the panel, so it passes on; elsewhere
+     the Esc stops here, so comment mode doesn't also take it. */
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !tipShown()) return;
+    tipSuppress = tipFor;
+    hideTip();
+    if (inScreen(e.composedPath ? e.composedPath() : [])) return;
+    if (openPop && openPop.panel.contains(e.target)) return;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
+  window.addEventListener('scroll', hideTip, true);
+
+  /* ---------- Focus that folds away ---------- */
+  /* Under 640px the size buttons, Rotate and ? fold behind one button; under 700px a Rotate
+     that can't turn the frame leaves. A focused control that stops showing hands focus to
+     what shows it now (WCAG 2.4.3), and a panel whose button has gone closes. */
+  function firstDockStop() {
+    return Array.prototype.filter.call(el.dock.querySelectorAll('button'), function (b) { return b.tabIndex >= 0 && onShow(b); })[0] || null;
+  }
+  function standIn(a) {
+    if (onShow(a)) return a;
+    var to = null;
+    if (el.presets.contains(a) || a === el.rotate || a === el.helpBtn) to = el.sizeBtn;
+    else if (a === el.sizeBtn) to = el.presets.querySelector('[tabindex="0"]');
+    else if (el.sizePop.contains(a) || el.groupPop.contains(a)) to = el.sizeBtn;
+    if (to && !onShow(to)) to = null;
+    return to || (el.dock.contains(a) ? firstDockStop() : null);
+  }
+  var dockFocus = null;
+  el.dock.addEventListener('focusin', function (e) { dockFocus = e.target; });
+  el.dock.addEventListener('focusout', function (e) { if (e.relatedTarget) dockFocus = null; });
+  document.addEventListener('pointerdown', function (e) { if (dockFocus && e.target !== dockFocus) dockFocus = null; }, true);
+  function keepDockFocus() {
+    var a = document.activeElement;
+    if (!a || a === document.body) a = dockFocus;
+    if (openPop) {
+      if (!onShow(openPop.trigger)) {
+        var trig = openPop.trigger, had = !!a && (openPop.panel.contains(a) || a === trig);
+        closePop(false);
+        /* The fold's own list takes over from a size group's list. */
+        if (had) { var to = standIn(trig); if (to) to.focus({ preventScroll: true }); }
+        return;
+      }
+      if (openPop.panel === el.navPop) sizePicker();
+      placePop(openPop.panel, openPop.trigger);
+    }
+    if (!a || !el.dock.contains(a) || onShow(a)) return;
+    var s = standIn(a);
+    if (s) s.focus({ preventScroll: true });
+  }
+  window.addEventListener('resize', function () { hideTip(); keepDockFocus(); });
+
+  /* ---------- Keys ---------- */
+  /* The only single keys: C (comment), ? (this list), G (the screen picker), [ and ] (the
+     previous and next screen), and a grip's own keys while it has focus. Never while typing,
+     and ?, G, [ and ] never with focus in the screen, whose keys are its own (WCAG 2.1.4).
+     C works in the screen unless the screen used it, so a dialog there can be commented on;
+     from a field, Alt C (Ctrl Option C on a Mac) does it. */
   function inScreen(path) { return concepts.some(function (c) { return path.indexOf(c.host) >= 0; }); }
   /* A screen's light-dismiss code (close a menu, popover or dialog on a press outside it, or
-     when focus leaves it) must not take the canvas for "outside": a press on the toolbar, the
+     when focus leaves it) must not take the canvas for "outside": a press on the dock, the
      comment layer or the comment box isn't the person leaving the dialog, so turning Comment
      on would close the very thing they want to comment on. Page-level press and focus-in
      listeners the screen adds skip events that start in the comment controls (Comment, Notes,
      the comment layer and box, the shortcuts list), and focus moving from the screen to them
-     isn't announced in the screen. The rest of the canvas (Go to, State, Size, the stage)
+     isn't announced in the screen. The rest of the canvas (the screen picker, Preview, the presets, the stage)
      still counts as outside, so a popover doesn't stay open across a screen change. Runs
      just before the screens' setup, after the canvas has added its own listeners. */
   var SCREEN_PRESS = { pointerdown: 1, mousedown: 1, touchstart: 1, click: 1, dblclick: 1, auxclick: 1, contextmenu: 1, focusin: 1 };
-  var COMMENT_CHROME = '#uh-comment, #uh-notes-menu, #uh-notes-alt, #uh-notes, #uh-composer, #uh-comment-hint, #uh-help-btn, #uh-keys';
+  var COMMENT_CHROME = '#uh-comment, #uh-notes-btn, #uh-notes-pop, #uh-notes, #uh-composer, #uh-comment-hint, #uh-help-btn, #uh-keys, #uh-tip';
   function inCommentChrome(node) {
     return node instanceof Element && !inScreen([node]) && !!node.closest(COMMENT_CHROME);
   }
@@ -2855,46 +3420,74 @@ window.ultrahandSetup = function (canvas) {
     window.addEventListener('focusout', hideLeave, true);
     window.addEventListener('blur', hideLeave, true);
   }
-  /* "?" opens the list, except while typing or in the screen, whose keys are its own. */
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || drag) return;
+  function freeKey(e) {
     var path = e.composedPath ? e.composedPath() : [];
-    if (inScreen(path)) return;
+    if (inScreen(path)) return false;
     var t = path[0] || e.target;
-    if (t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    return !(t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]'));
+  }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey || drag || e.defaultPrevented) return;
+    if (!freeKey(e)) return;
     e.preventDefault();
-    help.open();
-    el.helpBtn.focus();
+    openHelp();
   });
-
-  /* [ and ] step to the previous and next screen, on the same terms as "?": never while
-     typing or in the screen, whose keys are its own (WCAG 2.1.4). Focus stays where it
-     was, even when the screen that opens moves it to its heading, so the key repeats. */
+  document.addEventListener('keydown', function (e) {
+    if ((e.key !== 'g' && e.key !== 'G') || e.ctrlKey || e.metaKey || e.altKey || drag || e.defaultPrevented) return;
+    if (el.navBtn.hidden || isOpen(el.navPop) || !freeKey(e)) return;
+    e.preventDefault();
+    openPopover(el.navPop, el.navBtn);
+  });
+  /* [ and ] step to the previous and next screen and say which. Focus stays where it was,
+     even when the screen that opens moves it to its heading, so the key repeats. */
   document.addEventListener('keydown', function (e) {
     /* Alt (macOS Option) or Ctrl+Alt (AltGr) types [ and ] on many layouts; Ctrl or Cmd
        alone is someone else's shortcut. */
-    if ((e.key !== '[' && e.key !== ']') || e.metaKey || (e.ctrlKey && !e.altKey) || drag || el.navWrap.hidden) return;
-    var path = e.composedPath ? e.composedPath() : [];
-    if (inScreen(path)) return;
-    var t = path[0] || e.target;
-    /* The Go to pickers lose nothing: no option starts with [ or ]. */
-    var navPicker = t === el.nav || t === el.navGroup;
-    if (!navPicker && t && t.closest && t.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
+    if ((e.key !== '[' && e.key !== ']') || e.metaKey || (e.ctrlKey && !e.altKey) || drag || el.navBtn.hidden) return;
+    if (!freeKey(e)) return;
     e.preventDefault();
     var from = document.activeElement || document.body;
     keepFocus(from === document.body ? el.stage : from, function () { stepScreen(e.key === ']' ? 1 : -1); });
   });
+  /* The help panel's list, with this system's key names. */
+  function kb(spec) { return spec.split(' / ').map(keyCaps).join('<span class="uh-or">or</span>'); }
+  var KEYS = [
+    ['Pan', 'Scroll, <kbd>' + KEYNAMES.Shift + '</kbd> + scroll sideways, <kbd>Space</kbd> + drag, or a middle-button drag'],
+    ['Zoom at the pointer', kb('Mod') + ' + scroll, or pinch, over the canvas'],
+    ['Zoom out, zoom in', kb('Mod −') + kb('Mod =')],
+    ['Fit, 100%', kb('Mod Shift 1') + kb('Mod 0')],
+    ['Grips', kb('→ / ↑') + ' +1px, ' + kb('← / ↓') + ' −1px (' + kb('Shift') + ' 10px), ' + kb('PgUp / PgDn') + ' ±100px, ' + kb('Home / End') + ' the limits'],
+    ['Cancel a drag or pan', kb('Esc')],
+    ['Previous, next screen', kb('[') + kb(']')],
+    ['Go to a screen', kb('G')],
+    ['In the screen list', kb('↑ / ↓') + ' move, ' + kb('← / →') + ' groups or screens, ' + kb('Enter / Space') + ' go, typing filters'],
+    ['Panels', 'Arrows move, ' + kb('Esc') + ' closes'],
+    ['Comment on or off', kb('C') + ', even with a dialog open in the screen (' + (IS_MAC ? kb('⌃ ⌥ C') : kb('Alt C')) + ' from a field)'],
+    ['Comment', 'Click drops a pin, drag marks an area. Touch: tap for a pin, hold then drag for an area'],
+    ['Comment, keys', kb('↑ / ↓') + ' pick an element, ' + kb('←') + ' the one holding it, ' + kb('→') + ' back in, ' + kb('Enter') + ' pins it, ' + kb('Shift Enter') + ' marks an area'],
+    ['Comment box', kb('Mod Enter') + ' saves, ' + kb('Esc') + ' cancels'],
+    ['This list', kb('?')]
+  ];
+  el.keysList.innerHTML = KEYS.map(function (k) { return '<dt>' + k[0] + '</dt><dd>' + k[1] + '</dd>'; }).join('');
+  /* Key caps in tooltips follow the system too. */
+  el.zoomOut.dataset.keys = 'Mod −';
+  el.zoomIn.dataset.keys = 'Mod =';
+  document.querySelector('[data-zoom="fit"]').dataset.keys = 'Mod Shift 1';
+  document.querySelector('[data-zoom="1"]').dataset.keys = 'Mod 0';
 
   /* ---------- Canvas theme ---------- */
-  /* The canvas's own colours: follow the OS (Auto) or pin them. The screen's scheme is the
-     separate Light/Dark toggle. Remembered when storage is allowed. */
+  /* The canvas's own colors: follow the OS (Auto) or pin them. The screen's scheme is
+     Preview's Colors. Remembered when storage is allowed. */
   function setTheme(v) {
     if (v === 'light' || v === 'dark') document.documentElement.dataset.theme = v;
     else { v = 'auto'; delete document.documentElement.dataset.theme; }
-    el.theme.value = v;
+    Array.prototype.forEach.call(el.theme.querySelectorAll('[data-theme-v]'), function (b) {
+      b.setAttribute('aria-checked', String(b.dataset.themeV === v));
+    });
+    roveRadios();
     try { localStorage.setItem('uh-canvas-theme', v); } catch (err) { /* storage blocked */ }
   }
-  el.theme.addEventListener('change', function () { setTheme(el.theme.value); });
+  wireRadio(el.theme, function (b) { setTheme(b.dataset.themeV); });
   try { setTheme(localStorage.getItem('uh-canvas-theme')); } catch (err) { setTheme('auto'); }
 
   /* ---------- Notes (Comment mode) ---------- */
@@ -2907,8 +3500,8 @@ window.ultrahandSetup = function (canvas) {
      as text; "Send to Claude" posts them as one artifact comment that Claude receives,
      where the page was published with the comments capability. */
   var nel = {
-    layer: byId('uh-notes'), comment: byId('uh-comment'), notesAlt: byId('uh-notes-alt'), hint: byId('uh-comment-hint'), aimLive: byId('uh-aim-live'),
-    menu: byId('uh-notes-menu'), btn: byId('uh-notes-btn'), count: byId('uh-notes-count'), pop: byId('uh-notes-pop'),
+    layer: byId('uh-notes'), comment: byId('uh-comment'), hint: byId('uh-comment-hint'), aimLive: byId('uh-aim-live'),
+    btn: byId('uh-notes-btn'), count: byId('uh-notes-count'), pop: byId('uh-notes-pop'),
     list: byId('uh-note-list'), scroll: byId('uh-note-scroll'), total: byId('uh-notes-total'), empty: byId('uh-notes-empty'), screenNote: byId('uh-note-screen'),
     clear: byId('uh-notes-clear'), where: byId('uh-notes-where'), foot: byId('uh-notes-foot'), saveNow: byId('uh-notes-save'), status: byId('uh-notes-status'), undo: byId('uh-notes-undo'),
     showRow: byId('uh-notes-show-row'), show: byId('uh-notes-show'), showText: byId('uh-notes-show-text'), cDone: byId('uh-composer-done'), cReopen: byId('uh-composer-reopen'),
@@ -3377,7 +3970,8 @@ window.ultrahandSetup = function (canvas) {
       pin.textContent = num;
       pin.setAttribute('aria-label', 'Comment ' + num + (isAddressed(n) ? ', addressed' : '') + ': ' + (n.text || 'new'));
       pin.toggleAttribute('data-addressed', isAddressed(n));
-      pin.title = n.text || 'New comment';
+      pin.dataset.tip = n.text || 'New comment';
+      if (isAddressed(n)) pin.dataset.sub = 'Addressed' + (n.reply ? ': ' + n.reply : ''); else delete pin.dataset.sub;
       /* An area's pin sits on its top-right corner, kept inside the screen. */
       var size = 26 / st.s;
       var px = n.kind === 'area' ? Math.min(Math.max(b.x, b.x2), el.host.offsetWidth - size) : b.x;
@@ -3386,7 +3980,7 @@ window.ultrahandSetup = function (canvas) {
       pin.style.top = py + 'px';
       pin.toggleAttribute('data-active', !!(editing && editing.note === n));
       pin.toggleAttribute('data-elsewhere', sizeDiffers(n));
-      if (sizeDiffers(n)) pin.title = (n.text || 'New comment') + ' (left at ' + n.fw + '×' + n.fh + ')';
+      if (sizeDiffers(n)) pin.dataset.sub = 'Left at ' + n.fw + '×' + n.fh;
     });
     Object.keys(pinEls).forEach(function (id) {
       if (!seen[id]) { pinEls[id].remove(); delete pinEls[id]; }
@@ -3454,7 +4048,8 @@ window.ultrahandSetup = function (canvas) {
           g.pin.textContent = num;
           g.pin.setAttribute('aria-label', 'Comment ' + num + ' on ' + conceptName(c) + (isAddressed(n) ? ', addressed' : '') + ': ' + n.text);
           g.pin.toggleAttribute('data-addressed', isAddressed(n));
-          g.pin.title = n.text;
+          g.pin.dataset.tip = n.text;
+          if (isAddressed(n)) g.pin.dataset.sub = 'Addressed' + (n.reply ? ': ' + n.reply : ''); else delete g.pin.dataset.sub;
           g.pin.style.left = (n.kind === 'area' ? Math.min(Math.max(b.x, b.x2), c.host.offsetWidth - size) : b.x) + 'px';
           g.pin.style.top = (n.kind === 'area' ? Math.max(Math.min(b.y, b.y2), size) : b.y) + 'px';
           g.pin.toggleAttribute('data-elsewhere', sizeDiffers(n));
@@ -3558,7 +4153,7 @@ window.ultrahandSetup = function (canvas) {
     nel.cSize.hidden = !differs;
     if (differs) {
       nel.cSizeGo.textContent = 'View at ' + n.fw + '×' + n.fh;
-      nel.cSizeGo.title = 'Left at ' + n.fw + '×' + n.fh + ' (' + n.preset + '). Put the frame back to that size.';
+      nel.cSizeGo.dataset.tip = 'Left at ' + n.fw + '×' + n.fh + ' (' + n.preset + '). Put the frame back to that size.';
     }
     var away = !!n && !editing.isNew && awayHere(n), on = away ? leftOn(n) : null;
     nel.cAway.hidden = !away;
@@ -3577,7 +4172,6 @@ window.ultrahandSetup = function (canvas) {
   }
   /* The box grows with the text, up to its max height, then scrolls; Save waits for words. */
   var MAC = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
-  if (MAC && byId('uh-key-field-c')) byId('uh-key-field-c').innerHTML = '<kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>C</kbd>';
   function fitComposerText() {
     var t = nel.cText;
     t.style.height = 'auto';
@@ -3635,10 +4229,7 @@ window.ultrahandSetup = function (canvas) {
       else focusCommentControl();
     }
   }
-  /* Comment, or the Notes button where Comment sits in its menu (narrow windows). */
-  function focusCommentControl() {
-    (nel.comment.offsetParent ? nel.comment : nel.btn.offsetParent ? nel.btn : el.previewBtn).focus();
-  }
+  function focusCommentControl() { nel.comment.focus(); }
   function deleteNote(n) {
     notes = notes.filter(function (x) { return x.id !== n.id; });
     saveNotes();
@@ -3664,7 +4255,8 @@ window.ultrahandSetup = function (canvas) {
   });
   nel.cText.addEventListener('input', function () { fitComposerText(); placeComposer(); });
   nel.cHint.textContent = MAC ? '⌘↵' : 'Ctrl+↵';
-  nel.cSave.title = 'Save (' + (MAC ? '⌘ Enter' : 'Ctrl Enter') + ')';
+  nel.cSave.dataset.tip = 'Save';
+  nel.cSave.dataset.keys = 'Mod Enter';
   nel.cSizeGo.addEventListener('click', function () {
     if (!editing) return;
     showAtNoteSize(editing.note);
@@ -3717,7 +4309,13 @@ window.ultrahandSetup = function (canvas) {
     document.body.classList.toggle('uh-commenting', commenting);
     if (!commenting) { clearHover(); cancelTouch(); stopFling(); aim = null; }
     nel.comment.setAttribute('aria-pressed', String(commenting));
+    var hintWas = nel.hint.hidden;
     nel.hint.hidden = !commenting;
+    el.readoutComment.hidden = !commenting;
+    /* At Fit, the hint's room above the dock comes and goes with it: fit again. */
+    if (hintWas !== nel.hint.hidden && st.zoom === 'fit' && !drag) fit();
+    nel.comment.setAttribute('aria-label', 'Comment');
+    nel.comment.dataset.sub = commenting ? 'On: ' + HINTS[modality] : 'Click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter';
     showHint();
     /* Focus on the layer or a pin would be lost with them: it goes back to where it was in
        the screen (a dialog there, say) when comment mode began from the keyboard, else to
@@ -3763,11 +4361,6 @@ window.ultrahandSetup = function (canvas) {
     /* Pressed from the keyboard (no pointer, so no click count), it goes on to the layer, as C does. */
     if (commenting && e.detail === 0) { nel.layer.focus({ preventScroll: true }); showHint(); }
   });
-  nel.notesAlt.addEventListener('click', function () {
-    el.previewBtn.click();
-    notesMenu.open();
-    nel.screenNote.focus();
-  });
   document.addEventListener('keydown', function (e) {
     /* C works in the screen too, unless the screen used it, so a dialog open there (which
        keeps focus, and closes on Esc) can still be commented on. From a field, such as the
@@ -3802,8 +4395,8 @@ window.ultrahandSetup = function (canvas) {
       e.preventDefault();
       closeComposer(true, true);
     } else if (e.key === 'Escape' && typing && !editing && !inScreen(path)) {
-      /* A toolbar field or picker with nothing to undo: Esc leaves it for the stage, so C,
-         ? and the zoom keys work again, as they do after an Esc in the screen. */
+      /* A canvas field with nothing to undo: Esc leaves it for the stage, so C, ? and the
+         zoom keys work again, as they do after an Esc in the screen. */
       e.preventDefault();
       el.stage.focus({ preventScroll: true });
     }
@@ -4189,14 +4782,16 @@ window.ultrahandSetup = function (canvas) {
     meta.className = 'uh-note-meta';
     meta.textContent = rowMeta(note);
     b.append(badge, text, meta);
-    b.title = whereText(note) + (note.reply ? '\nAddressed: ' + note.reply : note.lastReply ? '\nReopened; Claude’s last change: ' + note.lastReply : '');
+    b.dataset.tip = whereText(note);
+    if (note.reply) b.dataset.sub = 'Addressed: ' + note.reply;
+    else if (note.lastReply) b.dataset.sub = 'Reopened. Claude’s last change: ' + note.lastReply;
     if (isAddressed(note)) { li.dataset.addressed = ''; badge.dataset.addressed = ''; }
     b.addEventListener('click', function () { showNote(note); });
     var del = document.createElement('button');
     del.type = 'button';
     del.className = 'uh-btn uh-ghost uh-icon uh-danger uh-note-del';
     del.setAttribute('aria-label', 'Delete note ' + noteNumber(note));
-    del.title = 'Delete note';
+    del.dataset.tip = 'Delete note';
     del.innerHTML = TRASH_SVG;
     del.addEventListener('click', function () {
       var rows = Array.prototype.slice.call(nel.list.querySelectorAll('.uh-note-del'));
@@ -4215,12 +4810,12 @@ window.ultrahandSetup = function (canvas) {
     /* The counts are of open notes: what is still waiting for Claude. */
     var done = notes.filter(isAddressed).length, open = n - done;
     var listed = showAddressed ? notes : notes.filter(function (x) { return !isAddressed(x); });
-    nel.count.textContent = open || done ? String(open) : '';
-    nel.notesAlt.textContent = open ? 'Notes · ' + open : 'Notes';
-    nel.btn.setAttribute('aria-label', open ? 'Notes, ' + open + (done ? ' open' : '') : 'Notes');
+    nel.count.textContent = String(open);
+    nel.btn.setAttribute('aria-label', open ? 'Notes, ' + open + (done ? ' open' : '') : done ? 'Notes, none open' : 'Notes, none yet');
+    nel.btn.dataset.sub = open ? (open === 1 ? '1 note' : open + ' notes') + (done ? ' open' : ' on this design') + (done ? ', ' + done + ' addressed' : '') : done ? 'None open, ' + done + ' addressed' : 'None yet';
     nel.total.textContent = done ? open + ' open' : open ? String(open) : '';
     nel.showRow.hidden = done === 0;
-    nel.show.checked = showAddressed;
+    nel.show.setAttribute('aria-pressed', String(showAddressed));
     nel.showText.textContent = 'Show addressed (' + done + ')';
     nel.empty.textContent = done && !open ? (done === 1 ? 'The note here is addressed.' : 'All ' + done + ' notes here are addressed.') + ' Show addressed to see ' + (done === 1 ? 'it' : 'them') + (commenting ? ', or click the screen to leave another.' : ', or turn on comment mode to leave another.') : EMPTY_TEXT;
     nel.empty.hidden = listed.length > 0;
@@ -4269,7 +4864,7 @@ window.ultrahandSetup = function (canvas) {
     }
     /* Clear takes only what the list shows: hidden addressed notes stay. */
     nel.clear.textContent = others ? (hiding ? 'Clear my open' : 'Clear mine') : hiding ? 'Clear open' : 'Clear all';
-    nel.clear.title = 'Delete ' + (others ? 'your ' : own === 1 ? 'the ' : hiding ? 'the ' : 'all ') + (own === 1 ? '' : own + ' ') + (hiding ? 'open ' : '') + (own === 1 ? 'note' : 'notes') +
+    nel.clear.dataset.tip = 'Delete ' + (others ? 'your ' : own === 1 ? 'the ' : hiding ? 'the ' : 'all ') + (own === 1 ? '' : own + ' ') + (hiding ? 'open ' : '') + (own === 1 ? 'note' : 'notes') +
       (others ? '; other people’s stay' : '') + (hiding ? '; addressed notes stay' : '');
     nel.clear.hidden = own === 0;
     nel.clear.disabled = own === 0;
@@ -4308,18 +4903,19 @@ window.ultrahandSetup = function (canvas) {
     if (n.kind !== 'screen' && !commenting) setCommenting(true);
     openComposer(n, false);
   }
-  nel.show.addEventListener('change', function () {
-    showAddressed = nel.show.checked;
+  nel.show.addEventListener('click', function () {
+    showAddressed = !showAddressed;
     try { localStorage.setItem(SHOW_KEY, showAddressed ? '1' : '0'); } catch (err) { /* storage blocked */ }
     renderNotesUI();
     drawNotes();
   });
-  var notesMenu = disclosure(nel.menu, nel.btn,
-    function () { return !nel.pop.hidden; },
-    function (v) {
-      nel.pop.hidden = !v;
-      if (v) { if (!statusError && nel.undo.hidden) noteStatus(''); renderNotesUI(); }
-    });
+  /* The Notes panel opens above the dock, like the other panels. */
+  nel.pop.uhOpen = function () { if (!statusError && nel.undo.hidden) noteStatus(''); renderNotesUI(); };
+  nel.btn.addEventListener('click', function () { togglePop(nel.pop, nel.btn); });
+  var notesMenu = {
+    open: function () { openPopover(nel.pop, nel.btn); },
+    close: function (refocus) { if (isOpen(nel.pop)) closePop(refocus); }
+  };
   nel.screenNote.addEventListener('click', function () {
     notesMenu.close(false);
     openComposer(baseNote('screen'), true);
@@ -4455,7 +5051,8 @@ window.ultrahandSetup = function (canvas) {
       pos.className = 'uh-cell-pos'; pos.textContent = c.position;
       b.append(key, name, pos);
       var said = conceptName(c) + ': ' + c.position.replace(/[.\s]+$/, '');
-      b.title = said + '. Click to see it on its own.';
+      b.dataset.tip = said;
+      b.dataset.sub = 'Click to see it on its own';
       b.setAttribute('aria-label', said + '. Show on its own');
       b.addEventListener('click', function () { focusConcept(c); });
       head.append(b);
@@ -4563,8 +5160,10 @@ window.ultrahandSetup = function (canvas) {
     if (!exploring || !concepts[0].labelEl) return;
     var sr = el.stage.getBoundingClientRect(), stageTop = sr.top, top = stageTop, cover = 0;
     var left = sr.left + el.stage.clientLeft;
-    /* The comment hint hangs over the stage's top: a label sticks below it. */
-    if (!nel.hint.hidden) top = Math.max(top, nel.hint.getBoundingClientRect().bottom);
+    /* The readout sits over the stage's top-left corner: a label sticks below it. */
+    Array.prototype.forEach.call(el.readout.children, function (r) {
+      if (r.getClientRects().length) top = Math.max(top, r.getBoundingClientRect().bottom + 4);
+    });
     concepts.forEach(function (c) {
       var cr = c.cell.getBoundingClientRect(), dx = 0;
       if (comparing() && left > cr.left) dx = Math.max(0, Math.min(left - cr.left, cr.width - STUCK_KEY_W));
@@ -4648,12 +5247,10 @@ window.ultrahandSetup = function (canvas) {
   }
   function buildConceptBar() {
     el.concepts.hidden = false;
-    /* The comment-mode hint hangs below the bars, so it doesn't cover the position line. */
-    el.concepts.append(nel.hint);
     el.conceptBtns.setAttribute('aria-label', cfg.conceptSection ? 'Options' : 'Concepts');
     var all = conceptBtn(['Compare'], 'Compare all ' + concepts.length);
     all.dataset.compare = '';
-    all.title = 'All ' + concepts.length + ' at the same size';
+    all.dataset.tip = 'All ' + concepts.length + ' at the same size';
     all.addEventListener('click', function () { setCompare(true); });
     el.conceptBtns.append(all);
     concepts.forEach(function (c) {
@@ -4662,7 +5259,8 @@ window.ultrahandSetup = function (canvas) {
       name.className = 'uh-concept-name'; name.textContent = c.label;
       var b = conceptBtn([key, name], conceptName(c));
       b.dataset.key = c.key;
-      b.title = conceptName(c) + ': ' + c.position;
+      b.dataset.tip = conceptName(c);
+      b.dataset.sub = c.position;
       b.addEventListener('click', function () { focusConcept(c); });
       c.btn = b;
       el.conceptBtns.append(b);
@@ -4705,7 +5303,7 @@ window.ultrahandSetup = function (canvas) {
       el.conceptPos.textContent = lead + (st.column
         ? 'Stacked: ' + n + ' at the same size, showing ' + conceptName(seen) + '. Scroll for the others. '
         : 'All ' + n + ' at the same size. ') +
-        'Go to and comments act on ' + sel.key + '. Select a label to see one on its own.';
+        'The screen picker and comments act on ' + sel.key + '. Select a label to see one on its own.';
     } else {
       var strong = document.createElement('strong');
       strong.textContent = conceptName(sel);
@@ -4728,6 +5326,16 @@ window.ultrahandSetup = function (canvas) {
 
   /* ---------- Start ---------- */
   if (exploring) { buildCells(); buildConceptBar(); }
+  /* A blueprint says so at the top of the stage, on every page that is one. */
+  if (cfg.blueprint) {
+    el.bp.hidden = false;
+    el.concepts.setAttribute('data-blueprint', '');
+    if (!exploring) {
+      el.concepts.hidden = false;
+      el.conceptPos.removeAttribute('aria-live');
+      el.conceptPos.textContent = 'Layout and real words in grey. Comment on what goes where, the order and the wording.';
+    }
+  }
   buildPresets();
   var first = presets.filter(function (p) { return p.id === cfg.initialPreset; })[0] || presets[0];
   if (first) {

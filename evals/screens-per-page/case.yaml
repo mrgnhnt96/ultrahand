@@ -1,6 +1,6 @@
 schema_version: "1.1"
 name: screens-per-page
-description: A whole-app redesign is split into pages of about a dozen screens, with variants as states, so Go to stays reviewable
+description: A whole-app redesign is split into pages of about a dozen screens, with variants as states, so the screen picker stays reviewable
 tags: [quality, desktop]
 runs: 2
 execution:

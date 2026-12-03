@@ -131,7 +131,8 @@ Checks.
   stopped, empty, 3 selected) is a state (`data-show-state`) or something the screen's own
   controls open, not another screen. Split a whole-app redesign into one page per area.
   When a page still has more than about 10 screens, give each a `data-group` (or titles
-  like "Goal · Waves"): Go to then shows an Area picker and a short Screen picker.
+  like "Goal · Waves"): the screen picker then lists the groups beside a short list of
+  screens.
 - **Sticky parts:** stack everything pinned to the bottom (tab bar, FAB, snackbar) in one
   dock so nothing overlaps, and set `scroll-padding` on `[data-screen]` so focus scrolls
   clear of sticky bars [WCAG-2.4.11]. At compact height or 200% text, let the header go

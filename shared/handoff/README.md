@@ -337,7 +337,7 @@ A small spec: one screen of the Pantry example in
 | Field | Meaning |
 | --- | --- |
 | `id`, `anchor` | The screen id, which is also its anchor. |
-| `title` | Its name, as in the Go to picker. |
+| `title` | Its name, as in the screen picker. |
 | `sections` | Its sections in reading order, the order a screen reader and Tab reach them. |
 
 ### Section
