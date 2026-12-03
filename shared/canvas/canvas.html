@@ -3765,7 +3765,7 @@ window.ultrahandSetup = function (canvas) {
     e.preventDefault();
     clearHover();
     try { nel.layer.setPointerCapture(e.pointerId); } catch (err) { /* already gone */ }
-    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mode: '', sc: scrollerAt(e.clientX, e.clientY) };
+    touch = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, mode: '', sc: scrollersAt(sel, e.clientX, e.clientY) };
     touch.timer = setTimeout(function () {
       if (!touch || touch.mode) return;
       touch.mode = 'hold';
@@ -3813,28 +3813,49 @@ window.ultrahandSetup = function (canvas) {
     if (touch.mode === 'hold' && sketch && sketch.id === touch.id && !sketch.moved) clearHover();
     touch = null;
   }
-  /* Scroll sc by a finger's move in client px (the screen is zoomed by st.s); what it can't
-     take pans the stage. */
-  function scrollUnder(sc, dx, dy) {
-    if (sc) {
-      var t0 = sc.scrollTop, l0 = sc.scrollLeft;
-      sc.scrollTop += dy / st.s;
-      sc.scrollLeft += dx / st.s;
-      dy -= (sc.scrollTop - t0) * st.s;
-      dx -= (sc.scrollLeft - l0) * st.s;
-    }
-    el.stage.scrollLeft += dx;
-    el.stage.scrollTop += dy;
+  /* Scroll the chain by a finger's move in client px (the screen is zoomed by st.s); what it
+     can't take pans the stage. */
+  function scrollUnder(list, dx, dy) {
+    var left = scrollChain(list, dx / st.s, dy / st.s);
+    el.stage.scrollLeft += left.dx * st.s;
+    el.stage.scrollTop += left.dy * st.s;
   }
-  /* The nearest element of the screen under a client point that scrolls, if any. */
-  function scrollerAt(cx, cy) {
-    var sc = hitAt(cx, cy);
-    while (sc && sc !== viewport) {
+  /* The elements of concept c's screen under a client point that scroll, innermost first:
+     the chain a scroll passes along, as the browser's own does. */
+  function scrollersAt(c, cx, cy) {
+    var list = c.root.elementsFromPoint ? c.root.elementsFromPoint(cx, cy) : [], sc = null, out = [];
+    for (var i = 0; i < list.length && !sc; i++) if (list[i] !== c.viewport && c.viewport.contains(list[i])) sc = list[i];
+    for (; sc && sc !== c.viewport; sc = sc.parentElement) {
       var cs = getComputedStyle(sc);
-      if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (sc.scrollHeight > sc.clientHeight || sc.scrollWidth > sc.clientWidth)) return sc;
-      sc = sc.parentElement;
+      if (/(auto|scroll)/.test(cs.overflowY + cs.overflowX) && (sc.scrollHeight > sc.clientHeight || sc.scrollWidth > sc.clientWidth)) out.push(sc);
     }
-    return null;
+    return out;
+  }
+  /* Scroll a chain by (dx, dy) screen px: each scroller takes what it can and passes the rest
+     on, so a vertical wheel over a sideways carousel still scrolls the screen. Returns the rest. */
+  function scrollChain(list, dx, dy) {
+    for (var i = 0; i < list.length && (dx || dy); i++) {
+      var sc = list[i], t0 = sc.scrollTop, l0 = sc.scrollLeft;
+      if (dy) sc.scrollTop += dy;
+      if (dx) sc.scrollLeft += dx;
+      dy -= sc.scrollTop - t0;
+      dx -= sc.scrollLeft - l0;
+      /* Sub-pixel scroll positions round: what is left under a pixel is used up. */
+      if (Math.abs(dy) < 1) dy = 0;
+      if (Math.abs(dx) < 1) dx = 0;
+    }
+    return { dx: dx, dy: dy };
+  }
+  /* A wheel over concept c's frame scrolls what is under it; once that can't scroll further,
+     the stage pans as usual. */
+  function wheelUnder(c, e) {
+    if (e.ctrlKey || e.metaKey) return false;
+    var k = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    var dx = e.deltaX * k, dy = e.deltaY * k;
+    var left = scrollChain(scrollersAt(c, e.clientX, e.clientY), dx, dy);
+    if (left.dx === dx && left.dy === dy) return false;
+    e.preventDefault();
+    return true;
   }
 
   /* ---------- Comment mode from the keyboard ---------- */
@@ -3952,14 +3973,7 @@ window.ultrahandSetup = function (canvas) {
   /* The layer covers the screen, so the wheel is passed on to whatever scrolls under it;
      once that can't scroll further, the stage pans as usual. */
   nel.layer.addEventListener('wheel', function (e) {
-    if (e.ctrlKey || e.metaKey) return;
-    var k = e.deltaMode === 1 ? 16 : 1;
-    var sc = scrollerAt(e.clientX, e.clientY);
-    if (!sc) return;
-    var t0 = sc.scrollTop, l0 = sc.scrollLeft;
-    sc.scrollTop += e.deltaY * k;
-    sc.scrollLeft += e.deltaX * k;
-    if (sc.scrollTop !== t0 || sc.scrollLeft !== l0) e.preventDefault();
+    if (!wheelUnder(sel, e)) return;
     if (hoverAt && !hoverRaf) hoverRaf = requestAnimationFrame(drawHover);
   }, { passive: false });
   concepts.forEach(function (c) {
@@ -4339,6 +4353,8 @@ window.ultrahandSetup = function (canvas) {
       shield.addEventListener('pointermove', function (e) {
         shield.style.cursor = ghostPinAt(e) ? 'pointer' : '';
       });
+      /* The shield covers the frame, so the wheel is passed on to the concept's screen. */
+      shield.addEventListener('wheel', function (e) { wheelUnder(c, e); }, { passive: false });
       body.append(frame, shield);
       cell.append(head, body);
       c.cell = cell;
