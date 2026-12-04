@@ -234,6 +234,7 @@ body[data-pop-open] .uh-comment-hint { display: none; }
   border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface); box-shadow: var(--shadow);
   font-size: 12px; line-height: 1.35; color: var(--muted); text-align: center; text-wrap: balance;
+  user-select: none; -webkit-user-select: none;
 }
 
 /* ---------- Panels (open above the dock) ---------- */
@@ -2435,9 +2436,10 @@ window.ultrahandSetup = function (canvas) {
     var sr = el.stage.getBoundingClientRect();
     var top = 0, bottom = 0;
     if (el.dock.getClientRects().length) bottom = Math.max(0, sr.bottom - el.dock.getBoundingClientRect().top - 16);
-    /* While comment mode is on, its hint sits above the dock: keep the bottom grip clear of it. */
+    /* Comment mode's hint sits above the dock. Its room is kept whether or not it shows, so
+       the bottom grip is never under it and turning comment mode on or off never moves the frame. */
     var hint = document.getElementById('uh-comment-hint');
-    if (bottom && hint && !hint.hidden) bottom += (hint.offsetHeight || 26) + 8;
+    if (bottom && hint) bottom += (hint.offsetHeight || 26) + 8;
     var last = null;
     Array.prototype.forEach.call(el.readout.children, function (c) { if (c.getClientRects().length) last = c; });
     if (last) top = Math.max(0, last.getBoundingClientRect().bottom - sr.top - 30);
@@ -4328,11 +4330,9 @@ window.ultrahandSetup = function (canvas) {
     document.body.classList.toggle('uh-commenting', commenting);
     if (!commenting) { clearHover(); cancelTouch(); stopFling(); aim = null; }
     nel.comment.setAttribute('aria-pressed', String(commenting));
-    var hintWas = nel.hint.hidden;
+    /* Fit always keeps the hint's room (measureRoom), so showing it never moves the frame. */
     nel.hint.hidden = !commenting;
     el.readoutComment.hidden = !commenting;
-    /* At Fit, the hint's room above the dock comes and goes with it: fit again. */
-    if (hintWas !== nel.hint.hidden && st.zoom === 'fit' && !drag) fit();
     nel.comment.setAttribute('aria-label', 'Comment');
     nel.comment.dataset.sub = commenting ? 'On: ' + HINTS[modality] : 'Click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter';
     showHint();
