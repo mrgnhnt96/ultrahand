@@ -184,7 +184,9 @@ async function getJson(port, path) {
   return res.json();
 }
 
-async function waitForPort(port, ms = 15000) {
+/* A cold start with a fresh profile can take well over 15s on a busy CI runner (font and
+   GPU caches); the wait ends as soon as the port answers, so a long limit costs nothing. */
+async function waitForPort(port, ms = 45000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     try {
