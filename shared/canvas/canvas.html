@@ -3799,6 +3799,35 @@ window.ultrahandSetup = function (canvas) {
     if (text.length > 60) text = text.slice(0, 57) + '…';
     return text ? name + ' "' + text + '"' : name;
   }
+  /* The dialog, popover or menu open in the screen that holds an element, by its accessible
+     name (aria-label, aria-labelledby, else its first heading), so a note left inside one
+     can say which to open again once it closes. */
+  var OVERLAY = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [popover], [role="menu"]';
+  function overlayOf(e) {
+    var o = e && e.closest && e.closest(OVERLAY);
+    if (!o || !viewport.contains(o) || (o.dataset && o.dataset.screen)) return null;
+    var role = o.getAttribute('role');
+    var kind = o.tagName === 'DIALOG' || role === 'dialog' || role === 'alertdialog' || o.getAttribute('aria-modal') === 'true' ? 'dialog'
+      : role === 'menu' ? 'menu' : 'popover';
+    var name = (o.getAttribute('aria-label') || '').trim();
+    if (!name && o.getAttribute('aria-labelledby')) {
+      var root = o.getRootNode();
+      name = o.getAttribute('aria-labelledby').split(/\s+/).map(function (id) {
+        var l = id && root.getElementById && root.getElementById(id);
+        return l ? printOf(l) : '';
+      }).filter(Boolean).join(' ');
+    }
+    if (!name) {
+      var h = o.querySelector('h1, h2, h3, h4, h5, h6, [role="heading"]');
+      name = h ? printOf(h) : '';
+    }
+    if (name.length > 60) name = name.slice(0, 57) + '…';
+    return { kind: kind, name: name };
+  }
+  /* "the “Share trail” dialog", or "a dialog" with no name. */
+  function overlayText(o) {
+    return o.name ? 'the “' + o.name + '” ' + o.kind : 'a ' + o.kind;
+  }
   function baseNote(kind) {
     return {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
@@ -3824,6 +3853,7 @@ window.ultrahandSetup = function (canvas) {
       var r = t.getBoundingClientRect();
       n.anchor = idOf(t, { sel: cssPath(t), fx: frac((cx - r.left) / (r.width || 1)), fy: frac((cy - r.top) / (r.height || 1)) });
       n.target = describe(t);
+      n.overlay = overlayOf(t) || undefined;
       var hit = t.closest(TARGETS);
       if (hit && hit !== t) n.inside = describe(hit);
     }
@@ -3843,6 +3873,7 @@ window.ultrahandSetup = function (canvas) {
       e = e.parentElement;
     }
     if (e && viewport.contains(e)) n.within = describe(e);
+    n.overlay = overlayOf(e) || undefined;
     n.cellState = cellStateOf(e);
     /* What it covers: the largest elements wholly inside it, in reading order. */
     var covers = [];
@@ -3939,7 +3970,8 @@ window.ultrahandSetup = function (canvas) {
       name = m ? m[1] : '';
     }
     if (name.length > 60) name = name.slice(0, 57) + '…';
-    var item = a.item && a.item !== a.print ? a.item : '';
+    /* Inside a dialog the item is often its title, which the message names already. */
+    var item = a.item && a.item !== a.print && !(n.overlay && n.overlay.name && a.item.indexOf(n.overlay.name.replace(/…$/, '')) === 0) ? a.item : '';
     if (item.length > 40) item = item.slice(0, 37) + '…';
     return { name: name, item: item };
   }
@@ -4166,6 +4198,7 @@ window.ultrahandSetup = function (canvas) {
     var sl = noteStateLabel(n);
     var where = screenLabel(n.screen, n.concept) + (sl ? ' · ' + sl : '');
     var c = exploring && n.concept && conceptById(n.concept);
+    if (n.overlay) at += ' in ' + overlayText(n.overlay);
     return (c ? conceptName(c) + ' · ' : '') + at + ' · ' + where;
   }
   function showComposerSize() {
@@ -4180,7 +4213,9 @@ window.ultrahandSetup = function (canvas) {
     nel.cAway.hidden = !away;
     if (away) {
       var what = on.name ? '“' + on.name + '”' + (on.item ? ' in “' + on.item + '”' : '') : on.item ? '“' + on.item + '”' : '';
-      nel.cAway.textContent = what ? 'Not in this view. It was left on ' + what + ': show that again to see it.'
+      var o = n.overlay;
+      nel.cAway.textContent = o ? 'Not in this view. It was left ' + (what ? 'on ' + what + ' ' : '') + 'in ' + overlayText(o) + ': open it again to see it.'
+        : what ? 'Not in this view. It was left on ' + what + ': show that again to see it.'
         : 'Not in this view. What it was left on isn’t showing now.';
     }
   }
@@ -4755,6 +4790,7 @@ window.ultrahandSetup = function (canvas) {
       lines.push('Area from ' + n.x + ', ' + n.y + ', ' + n.aw + '×' + n.ah + ' (CSS px)' + (n.within ? ', in ' + n.within : ''));
       if (n.covers && n.covers.length) lines.push('Covers: ' + n.covers.join('; '));
     }
+    if (n.overlay) lines.push('In ' + overlayText(n.overlay) + ' (open in the screen when the note was left)');
     if (n.anchor && n.anchor.sel) lines.push('Selector: ' + n.anchor.sel.replace(/^:scope > /, ''));
     return lines;
   }
