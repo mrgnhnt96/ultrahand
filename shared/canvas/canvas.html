@@ -3767,7 +3767,9 @@ window.ultrahandSetup = function (canvas) {
     into.print = printOf(e);
     into.item = itemOf(e);
     var lab = e.labels && e.labels[0];
-    into.name = into.print || e.getAttribute('aria-label') || (lab && printOf(lab)) || e.getAttribute('alt') || '';
+    /* A symbol for text (×, ⋯) gives way to the label a screen reader reads ("Close"). */
+    var symbol = /^[^\p{L}\p{N}]{1,2}$/u.test(into.print);
+    into.name = (symbol && e.getAttribute('aria-label')) || into.print || e.getAttribute('aria-label') || (lab && printOf(lab)) || e.getAttribute('alt') || '';
     return into;
   }
   function sameAs(e, id) {
@@ -3803,9 +3805,20 @@ window.ultrahandSetup = function (canvas) {
      name (aria-label, aria-labelledby, else its first heading), so a note left inside one
      can say which to open again once it closes. */
   var OVERLAY = 'dialog, [role="dialog"], [role="alertdialog"], [aria-modal="true"], [popover], [role="menu"]';
-  function overlayOf(e) {
+  function overlayElOf(e) {
     var o = e && e.closest && e.closest(OVERLAY);
-    if (!o || !viewport.contains(o) || (o.dataset && o.dataset.screen)) return null;
+    return o && viewport.contains(o) && !(o.dataset && o.dataset.screen) ? o : null;
+  }
+  /* o: the overlay; on: what the note is anchored to. When that is the overlay itself or
+     outside it (an area drawn round its contents), the note is about the overlay as a whole
+     (around), and the message names only the overlay. */
+  function overlayFor(o, on) {
+    if (!o) return undefined;
+    var info = overlayInfo(o);
+    if (!on || on === o || !o.contains(on)) info.around = true;
+    return info;
+  }
+  function overlayInfo(o) {
     var role = o.getAttribute('role');
     var kind = o.tagName === 'DIALOG' || role === 'dialog' || role === 'alertdialog' || o.getAttribute('aria-modal') === 'true' ? 'dialog'
       : role === 'menu' ? 'menu' : 'popover';
@@ -3822,7 +3835,7 @@ window.ultrahandSetup = function (canvas) {
       name = h ? printOf(h) : '';
     }
     if (name.length > 60) name = name.slice(0, 57) + '…';
-    return { kind: kind, name: name };
+    return { kind: kind, name: name, sel: cssPath(o).replace(/^:scope > /, '') };
   }
   /* "the “Share trail” dialog", or "a dialog" with no name. */
   function overlayText(o) {
@@ -3853,7 +3866,7 @@ window.ultrahandSetup = function (canvas) {
       var r = t.getBoundingClientRect();
       n.anchor = idOf(t, { sel: cssPath(t), fx: frac((cx - r.left) / (r.width || 1)), fy: frac((cy - r.top) / (r.height || 1)) });
       n.target = describe(t);
-      n.overlay = overlayOf(t) || undefined;
+      n.overlay = overlayFor(overlayElOf(t), t);
       var hit = t.closest(TARGETS);
       if (hit && hit !== t) n.inside = describe(hit);
     }
@@ -3873,7 +3886,6 @@ window.ultrahandSetup = function (canvas) {
       e = e.parentElement;
     }
     if (e && viewport.contains(e)) n.within = describe(e);
-    n.overlay = overlayOf(e) || undefined;
     n.cellState = cellStateOf(e);
     /* What it covers: the largest elements wholly inside it, in reading order. */
     var covers = [];
@@ -3893,6 +3905,12 @@ window.ultrahandSetup = function (canvas) {
       n.pad = { l: round1((u.left - c.l) / st.s), t: round1((u.top - c.t) / st.s), r: round1((c.r - u.right) / st.s), b: round1((c.b - u.bottom) / st.s) };
     }
     if (covers.length > 8) n.covers.push('and ' + (covers.length - 8) + ' more');
+    /* Drawn a little past a dialog, round what's in it: the area is still about the dialog. */
+    var ov = overlayElOf(e);
+    if (!ov && covers.length) {
+      ov = overlayElOf(covers[0]);
+      if (!covers.every(function (x) { return overlayElOf(x) === ov; })) ov = null;
+    }
     /* An area round one element follows that element when the frame resizes; any other
        area follows the element holding it. */
     var anchorEl = covers.length === 1 ? covers[0] : e;
@@ -3904,6 +3922,7 @@ window.ultrahandSetup = function (canvas) {
         fx2: frac((c.r - r.left) / (r.width || 1)), fy2: frac((c.b - r.top) / (r.height || 1))
       });
     }
+    n.overlay = overlayFor(ov, anchorEl);
     return n;
   }
   /* Where a note sits now, in the screen's own px, or null when it isn't on the screen
@@ -4214,7 +4233,7 @@ window.ultrahandSetup = function (canvas) {
     if (away) {
       var what = on.name ? '“' + on.name + '”' + (on.item ? ' in “' + on.item + '”' : '') : on.item ? '“' + on.item + '”' : '';
       var o = n.overlay;
-      nel.cAway.textContent = o ? 'Not in this view. It was left ' + (what ? 'on ' + what + ' ' : '') + 'in ' + overlayText(o) + ': open it again to see it.'
+      nel.cAway.textContent = o ? 'Not in this view. It was left ' + (what && !o.around ? 'on ' + what + ' ' : '') + 'in ' + overlayText(o) + ': open it again to see it.'
         : what ? 'Not in this view. It was left on ' + what + ': show that again to see it.'
         : 'Not in this view. What it was left on isn’t showing now.';
     }
@@ -4790,7 +4809,7 @@ window.ultrahandSetup = function (canvas) {
       lines.push('Area from ' + n.x + ', ' + n.y + ', ' + n.aw + '×' + n.ah + ' (CSS px)' + (n.within ? ', in ' + n.within : ''));
       if (n.covers && n.covers.length) lines.push('Covers: ' + n.covers.join('; '));
     }
-    if (n.overlay) lines.push('In ' + overlayText(n.overlay) + ' (open in the screen when the note was left)');
+    if (n.overlay) lines.push('In ' + overlayText(n.overlay) + ' (' + (n.overlay.sel ? n.overlay.sel + ', ' : '') + 'open in the screen when the note was left)');
     if (n.anchor && n.anchor.sel) lines.push('Selector: ' + n.anchor.sel.replace(/^:scope > /, ''));
     return lines;
   }
