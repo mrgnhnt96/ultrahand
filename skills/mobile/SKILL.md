@@ -1,6 +1,6 @@
 ---
 name: mobile
-description: Use only when the user asks to design a mobile UI screen or flow (phone-sized layouts, touch targets, thumb reach), corrects one, says they left notes or comments on one (or just "on the design", with no platform or link named), hands an approved one off to be built, or states a lasting design preference for a phone app. Do not use for tablet, desktop, or non-UI work.
+description: Use only when the user asks to design a mobile UI screen or flow (phone-sized layouts, touch targets, thumb reach), corrects one, says they left notes or comments on one (or just "on the design", with no platform or link named), hands an approved one off to be built, asks for ultrahand's lite mode for one, or states a lasting design preference for a phone app. Do not use for tablet, desktop, or non-UI work.
 ---
 
 # ultrahand: mobile
@@ -24,7 +24,9 @@ blueprint (below): the owner reviews those, and the gate applies again to the fu
 **Lite mode, opt in only:** when the user typed `/ultrahand:lite`, asked for lite mode in
 their own words, or the design's `config.json` (or its page's `uh-config`) has `"mode": "lite"`, follow
 [skills/lite/SKILL.md](../lite/SKILL.md): no explore, blueprint or independent review.
-Never choose lite yourself.
+This is also the way in when the user asks for lite and `/ultrahand:lite` can't be called:
+that skill is user-invoked only, so run lite from here rather than asking the user to type
+it. Never choose lite yourself.
 
 ## 1. Gather requirements
 

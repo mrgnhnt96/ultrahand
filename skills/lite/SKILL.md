@@ -1,6 +1,6 @@
 ---
 name: lite
-description: Opt-in lite mode for the ultrahand design skills. Runs only when the user types /ultrahand:lite. Designs a mobile, tablet or desktop screen with the same principles, theme and self-check, but without explore, the blueprint or the independent review.
+description: Opt-in lite mode for the ultrahand design skills. The user starts it by typing /ultrahand:lite; when they ask for lite mode in their own words, Claude runs it through the mobile, tablet or desktop skill instead. Designs a mobile, tablet or desktop screen with the same principles, theme and self-check, but without explore, the blueprint or the independent review.
 argument-hint: <what to design, e.g. "settings screen for our iPhone app">
 disable-model-invocation: true
 ---
@@ -15,6 +15,11 @@ quality bar.
 words to use lite mode for this design. Never choose it yourself, not even for a small or
 quick-sounding request: without the opt-in, the design skills run in full, review
 included.
+
+**Asked for lite, but this skill won't load?** Claude can't call this skill itself (it is
+user-invoked only), so don't tell the user to type the command. Call the platform skill
+instead (`ultrahand:mobile`, `ultrahand:tablet` or `ultrahand:desktop`): it runs lite
+mode whenever the user asked for it in their own words, and it sends you back here.
 
 ## 1. Pick the platform skill
 
