@@ -3792,6 +3792,11 @@ window.ultrahandSetup = function (canvas) {
     return hits.length === 1 ? hits[0] : null;
   }
   function noteEl(n) { return n.anchor ? anchorEl(n.anchor) : null; }
+  /* Whether the element a cover selector finds is the same one, laid out but not showing. */
+  function hiddenHere(sel, id) {
+    var e = findEl(sel);
+    return !!e && !shown(e) && sameAs(e, id || {});
+  }
   function describe(e) {
     var name = e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') +
       Array.prototype.slice.call(e.classList, 0, 2).map(function (c) { return '.' + c; }).join('');
@@ -3894,6 +3899,9 @@ window.ultrahandSetup = function (canvas) {
       var r = x.getBoundingClientRect();
       if (!r.width || !r.height) return;
       if (r.left < c.l - 1 || r.top < c.t - 1 || r.right > c.r + 1 || r.bottom > c.b + 1) return;
+      /* Only what shows: a control laid out but hidden (opacity 0, visibility hidden) under
+         the area is never found again, so the area would never be drawn. */
+      if (!shown(x)) return;
       covers.push(x);
     });
     n.covers = covers.slice(0, 8).map(describe);
@@ -3949,8 +3957,10 @@ window.ultrahandSetup = function (canvas) {
         var id = n.coverIds ? n.coverIds[i] : {};
         return anchorEl({ sel: cs, tag: id.tag, print: id.print, item: id.item });
       });
-      /* One of what it covers isn't here: the area is about another view, so it isn't drawn. */
-      if (n.coverIds && !found.every(Boolean)) return null;
+      /* One of what it covers isn't here: the area is about another view, so it isn't drawn.
+         One that is here but hidden doesn't count against it (areas saved before covers
+         were limited to what shows could hold a hidden control). */
+      if (n.coverIds && !found.every(function (f, i) { return f || hiddenHere(n.coverSels[i], n.coverIds[i]); })) return null;
       var u = unionRect(found.filter(Boolean));
       if (u) {
         var p0 = toLocal(u.left, u.top), p1 = toLocal(u.right, u.bottom);
@@ -4695,10 +4705,12 @@ window.ultrahandSetup = function (canvas) {
   function sameBox(a, b) {
     return Math.abs(a.left - b.left) < 1 && Math.abs(a.top - b.top) < 1 && Math.abs(a.right - b.right) < 1 && Math.abs(a.bottom - b.bottom) < 1;
   }
-  function aimAt(e) {
+  /* still: outline e where it is, without scrolling it into view (the first aim, when C
+     turns comment mode on, keeps the view the viewer zoomed and panned to). */
+  function aimAt(e, still) {
     aim = e;
     if (!e) { drawAim(); return; }
-    e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (!still) e.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     drawAim();
     var role = e.getAttribute('role') || e.tagName.toLowerCase();
     var name = (e.getAttribute('aria-label') || printOf(e) || e.getAttribute('alt') || '').slice(0, 80);
@@ -4710,10 +4722,19 @@ window.ultrahandSetup = function (canvas) {
     if (!aimEl || aimEl.parentNode !== nel.layer) { if (aimEl) aimEl.remove(); aimEl = document.createElement('div'); aimEl.className = 'uh-target uh-aim'; nel.layer.append(aimEl); }
     placeOutline(aimEl, r);
   }
-  /* The first element whose top shows in the frame. */
+  /* The first element whose top shows: in the frame and in the part of the stage on show,
+     which zoomed in is only part of the frame. Else the first that shows at all. */
   function firstInView(list) {
-    var f = el.host.getBoundingClientRect();
-    return list.filter(function (x) { var r = x.getBoundingClientRect(); return r.top >= f.top - 1 && r.top < f.bottom; })[0] || list[0];
+    var f = el.host.getBoundingClientRect(), s = el.stage.getBoundingClientRect();
+    var v = {
+      l: Math.max(f.left, s.left), r: Math.min(f.right, s.right),
+      t: Math.max(f.top, s.top + room.top), b: Math.min(f.bottom, s.bottom - room.bottom)
+    };
+    var rects = list.map(function (x) { return x.getBoundingClientRect(); });
+    function across(r) { return r.right > v.l && r.left < v.r; }
+    var i = rects.findIndex(function (r) { return across(r) && r.top >= v.t - 1 && r.top < v.b; });
+    if (i < 0) i = rects.findIndex(function (r) { return across(r) && r.bottom > v.t && r.top < v.b; });
+    return list[Math.max(0, i)];
   }
   function stepAim(list, dir) {
     if (!aim || !aim.isConnected || !currentScreen.contains(aim)) return firstInView(list);
@@ -4765,7 +4786,7 @@ window.ultrahandSetup = function (canvas) {
     stickLabels(); /* the hint may have just shown: the scroll padding has to know first */
     if (commenting && nel.layer.matches(':focus-visible') && (!aim || !aim.isConnected || !currentScreen.contains(aim))) {
       var list = aimList();
-      if (list.length) aimAt(firstInView(list));
+      if (list.length) aimAt(firstInView(list), true);
     }
     showHint();
     drawAim();
