@@ -21,6 +21,11 @@ being asked. An independent reviewer checks the built canvas, you fix what holds
 and only then do you publish or present. The two exceptions are explore concepts and the
 blueprint (below): the owner reviews those, and the gate applies again to the full design.
 
+**Lite mode, opt in only:** when the user typed `/ultrahand:lite`, asked for lite mode in
+their own words, or the design's `config.json` (or its page's `uh-config`) has `"mode": "lite"`, follow
+[skills/lite/SKILL.md](../lite/SKILL.md): no explore, blueprint or independent review.
+Never choose lite yourself.
+
 ## 1. Gather requirements
 
 Ask only for what you can't infer. Settle these before drawing:
@@ -239,7 +244,7 @@ keep each round in `rounds/<n>/`, write the brief and run
 review the first round whole and later rounds by their diff (whole again when something
 shared changed), fix the findings that hold up, then publish. Until the review has run,
 don't publish, share a link or screenshot, or say the design is ready. If the runner
-can't start, use the README's fallback. Skip the review only when the user says to skip
+can't start, use the README's fallback. Skip the review only in lite mode (above) or when the user says to skip
 it this round, and say that you skipped it.
 
 ## 8. Present

@@ -4,7 +4,7 @@ Public Claude Code plugin (`ultrahand@mrgnhnt96`). Anything committed here is pu
 
 ## Layout
 - `.claude-plugin/plugin.json`: plugin manifest.
-- `skills/<name>/SKILL.md`: one skill each for `mobile`, `tablet`, `desktop`, `review`, `theme`, `theme-review`.
+- `skills/<name>/SKILL.md`: one skill each for `mobile`, `tablet`, `desktop`, `review`, `theme`, `theme-review`, plus `lite` (user-invoked only, `disable-model-invocation`: the design skills without explore, blueprint or review).
 - `shared/`: assets shared by skills (e.g. the artifact canvas in `shared/canvas/`, the theme format, rules and scripts in `shared/theme/`, the lessons and plugin-feedback loop in `shared/learning/`).
 - `cli/`: the `ultrahand` Rust binary. Skills start it through `shared/review/launch.mjs`, which finds the prebuilt binary for this plugin version or builds this source.
 - `.github/workflows/test.yml`: runs the Node tests (`node --test 'shared/**/*.test.mjs' 'scripts/*.test.mjs'`) on Node 22. Only `release-binaries.yml` calls it: no CI runs on PRs or pushes, so run the tests that cover a change locally.

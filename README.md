@@ -44,6 +44,7 @@ Installs take whatever is on `main`.
 | `ultrahand:mobile` | Designing phone UI screens and flows, with mobile size presets |
 | `ultrahand:tablet` | Designing tablet UI, including split view |
 | `ultrahand:desktop` | Designing desktop UI with free window resize and min/max bounds |
+| `ultrahand:lite` | Opt in only, by typing `/ultrahand:lite <request>`: a phone, tablet or desktop design that follows the same rules and self-check but skips explore, the blueprint and the independent review |
 | `ultrahand:review` | Reviewing an existing UI against cited UX research |
 | `ultrahand:theme` | Creating, extracting or extending a project's theme (design tokens) |
 | `ultrahand:theme-review` | Auditing a theme, and the designs and code that use it, for consistency and component reuse |
@@ -61,7 +62,9 @@ Every design round, the first design and each change after it, is reviewed befor
 told it's ready, by a reviewer following the review method in its own headless `claude -p`
 session. It starts lean, on the prompt cache, and records what each review cost. Later
 rounds are reviewed by their diff, and the whole design is reviewed again when something
-shared changes. The loop and its runner are in `shared/review/`.
+shared changes. The loop and its runner are in `shared/review/`. The one exception is lite
+mode, which you opt into with `/ultrahand:lite`: the design is self-checked against the
+same rules but isn't independently reviewed, and it stays lite until you ask for a review.
 
 The `review` skill doesn't review anything in your session. It splits the request into
 screens and flows, writes a plan, and launches the `ultrahand` program, which starts a
