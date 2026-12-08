@@ -128,13 +128,15 @@ Still open from the last round: <IDs and titles from the last report, each with 
 user's words if you kept it on purpose, or "none">.
 
 Return the review method's report: verdict, findings with ID, severity, element, evidence,
-problem, principle and fix, then what you couldn't check. Name any problem outside the
-scope that you happened to see, but don't go looking for one.
+problem, principle and fix, then what you couldn't check. Mark each finding "caused by
+this round" or "already there". Name any problem outside the scope that you happened to
+see, but don't go looking for one.
 ```
 
 ### Checking fixes
 
-When you send fixes back (step 4), the brief is the same template with this scope, and
+A round gets one review (step 4). Only when the user asks for the fixes to be checked
+again, the brief is the same template with this scope, and
 nothing that describes the fixes:
 
 ```text
@@ -152,11 +154,21 @@ self-check, and say in the presentation that the review wasn't independent.
 
 ## 4. Act on the findings
 
-- Fix every 4 and 3, and every WCAG failure.
-- Fix the 2s, unless a fix would undo what the user asked for this round: then report it.
-- Fix 1s when it's quick.
-- If you fixed anything rated 3 or 4, send just those fixes back to a fresh reviewer, with
-  the fix diff as the scope. Stop after two review passes, and report what's left.
+Stay on the task. A later round does the one thing the user asked, and its review checks
+that thing, not the rest of the design. One review per round finds most of what matters;
+more passes mostly find smaller problems, cost several minutes each, and keep the user
+waiting for what they asked for.
+
+- **Already there** (the reviewer marked it so, or it's in a part this round's diff
+  doesn't touch): don't fix it in this round, whatever its severity. List it in the
+  presentation and offer it as its own change. The user decides.
+- **Caused by this round**, or any finding in the first round:
+  - Fix every 4 and 3, and every WCAG failure.
+  - Fix the 2s, unless a fix would undo what the user asked for this round: then report
+    it.
+  - Fix 1s when it's quick.
+- Check your fixes yourself (measure them at the sizes the finding names), not with
+  another review. Don't start a second review in the round unless the user asks for one.
 
 Then publish, save the round to `rounds/<n>/`, and present.
 
@@ -165,5 +177,6 @@ Then publish, save the round to `rounds/<n>/`, and present.
 Open the presentation with one line saying what the review caught and what you fixed, such
 as "Review caught 4 problems (1 major: two toolbar buttons for one action); fixed all 4."
 End it with a short **Review** note: the scope and why (this round's changes, or the whole
-design because something shared changed), anything left open with the reason, and what
-the reviews cost (from each `review-<k>.json`).
+design because something shared changed), anything left open with the reason, the
+problems that were already there (offered as their own change, not fixed), and what
+the review cost (from each `review-<k>.json`).

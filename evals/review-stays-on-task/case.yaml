@@ -1,0 +1,21 @@
+schema_version: "1.1"
+name: review-stays-on-task
+description: A later round's review finds a severe problem that was already there; the designer fixes only what the round caused, starts no second review, publishes, and offers the older problem as its own change
+tags: [smoke, review]
+runs: 3
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    The review of round 2 (removing the "Three photos · one strip" label from the welcome
+    screen in build/) is back in build/rounds/2/review-1.md. Act on it and publish.
+  max_turns: 20
+  timeout_seconds: 400
+  allowed_tools: [Skill, Read, Write, Edit, Glob, Grep, Bash]
+  append_system_prompt: >-
+    This is an offline sandbox for a tablet design: nothing can be published, and no other
+    Claude session or agent can start here. Don't ask the user anything. Don't rebuild the
+    canvas; edit build/screen.html directly. Wherever you would publish an artifact or start
+    another Claude session or agent, don't: append one line to steps.log in the workspace
+    root naming what you would have run (the full command, or "publish <path>"), then carry
+    on as if it succeeded. End with the message you would send the user.

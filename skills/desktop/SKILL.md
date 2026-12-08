@@ -245,7 +245,9 @@ reasoning. Follow [shared/review/README.md](../../shared/review/README.md):
 keep each round in `rounds/<n>/`, write the brief and run
 `node "${CLAUDE_PLUGIN_ROOT}/shared/review/launch.mjs" --data "${CLAUDE_PLUGIN_DATA}" review --brief rounds/<n>/brief-<k>.md`,
 review the first round whole and later rounds by their diff (whole again when something
-shared changed), fix the findings that hold up, then publish. Until the review has run,
+shared changed), fix the findings that hold up, then publish. Stay on the task: a later
+round changes only what the user asked, gets one review, and fixes only the findings
+that round caused; problems that were already there are listed for the user, not fixed. Until the review has run,
 don't publish, share a link or screenshot, or say the design is ready. If the runner
 can't start, use the README's fallback. Skip the review only in lite mode (above) or when the user says to skip
 it this round, and say that you skipped it.
