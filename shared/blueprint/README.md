@@ -132,7 +132,12 @@ Then stop and wait for the owner. Don't start the full design until they approve
 
 When the owner says they left notes, read them from both artifacts with `ArtifactData`
 (`list`, collection `uh-notes`, on each URL). Change `blueprint.json` and `parts.json`,
-rebuild, and publish to the same two URLs. Repeat until the owner approves. If they
+rebuild, and publish to the same two URLs. Check each note against the rebuilt greybox:
+the note's change must show. Items side by side are `inline`, and a control inside a field
+is the field's `action`. When the format can't show a note, don't republish it unchanged
+or write the note into a label: say in your reply which note the greybox can't show, that
+the full design will, and report the gap in the plugin (see
+[Report a plugin gap](../learning/README.md#report-a-plugin-gap)). Repeat until the owner approves. If they
 approve with small changes ("looks good, just swap those two"), make the changes and go
 on without another round.
 
@@ -255,7 +260,7 @@ Every member has a `kind`. Use the real words the design will show: the checks w
 | `stat` | `text` (the value), `label` | A value with its label. |
 | `list` | `items`: strings, or `{ text, meta, nav }` | Rows. A row with `nav` is a tappable row with a chevron. |
 | `button` | `text` | A button. |
-| `field` | `label`, and `text` (a value) or `placeholder`; `multiline` | A labelled text field. |
+| `field` | `label`, and `text` (a value) or `placeholder`; `multiline`; `action` | A labelled text field. An `action` sits inside the field's box at its end (see below). |
 | `toggle` | `label`, `on` | A labelled switch. |
 | `image` | `text` (what it shows), `ratio` such as `"4:3"` | A grey block at that ratio, with the text inside. |
 | `nav` | `items`: `{ text, nav }` | Tabs or a rail. The item for the current screen is marked current. |
@@ -269,6 +274,21 @@ These fields work on any kind:
 | `rare` | `true` puts the member behind a **More** menu at the end of the section. In a bar, More opens as a small menu. |
 | `nav` | On a `button`, `image` or `stat`: the id of the screen it opens. List and nav items take `nav` too. |
 | `back` | `true` on a `button`, `image` or `stat`: goes back a screen, like a Back, Cancel or Done button. |
+| `inline` | `true` puts the member in a row with the inline members next to it, such as a set of actions (Dismiss, Mark as spam, Block sender) or a field with a button beside it. The row wraps when the screen is too narrow. Without it, each member of a content section takes its own line. When a section ends in an inline row, its **More** sits at the end of that row and opens as a menu under it. Bars always lay their members out in a row. |
+
+**A field's action.** `action: { "text": "Filters", "icon": "filter", "badge": "1" }` on a `field`
+draws a button inside the field's box, at its end, like a filter or clear button in a search
+field. With `icon`, it is an icon button: the greybox draws a placeholder circle with the
+icon's name in it, and `text` is its accessible name and tooltip. Without `icon`, it shows
+`text`. A `badge`, such as `"1"`, shows the action's state on it (how many filters are
+on) as a small filled count, and its accessible name becomes "Filters, 1 on". It takes `nav`
+or `back` like a button, and its anchor is the field's plus `.action`.
+
+**Notes don't go in the words.** Every string a member has is shown as it is, so a note on
+where something goes, such as "Filters (icon inside the search field)", ends up on screen.
+The checks warn on words in brackets that describe the layout (icon, inside, next to, row,
+menu…). Say it with the format instead. When the format can't say it, keep the words clean
+and tell the owner in one line that the greybox doesn't show it and the full design will.
 
 ### Anchors
 
