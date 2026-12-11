@@ -107,7 +107,9 @@ theme's inventory first, and propose a new part only for what it can't do. Build
 greybox with `--blueprint` and the parts sheet with `parts.mjs`, check them lightly (no
 independent review: the owner reviews it), publish both with the `db` capability and
 present them. Then stop and wait for the owner: read their notes, iterate, and go on to
-step 4 only once they approve. Build the full design from the approved blueprint, and fold
+step 4 only once they approve. Each note must show in the rebuilt greybox (`inline` for
+items side by side, a field's `action` for a control inside it). Never write a note into
+the words, and say which note the greybox can't show rather than republish it unchanged. Build the full design from the approved blueprint, and fold
 the approved new parts into the theme with the `theme` skill's evolve flow. Skip it for a
 correction, notes on a published design, a small change, or when the owner says to go
 straight to the design, and say so in one line.

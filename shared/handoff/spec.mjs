@@ -552,6 +552,8 @@ export function generate({
     if (str(m.pattern)) o.pattern = m.pattern;
     if (m.emphasis) o.emphasis = true;
     if (m.rare) o.rare = true;
+    if (m.inline) o.inline = true;
+    if (m.action && typeof m.action === 'object') o.action = { ...m.action, anchor: `${mm.anchor}.action` };
     if (m.nav !== undefined) o.nav = m.nav;
     if (m.back) o.back = true;
 

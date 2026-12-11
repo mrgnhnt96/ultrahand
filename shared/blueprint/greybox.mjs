@@ -17,6 +17,9 @@ const PLACES = ['top', 'bottom', 'side'];
 const PANES = ['primary', 'secondary'];
 const ID = /^[a-z0-9][a-z0-9-]*$/i;
 const FILLER = /\blorem\b|\bipsum\b|^(button|title|label|text|heading|subtitle|item|link|value|placeholder|image|photo|tbd|todo|xxx+)( ?\d+)?$/i;
+/* Words in brackets that describe the design rather than say something to the user, such as
+   "Filters (icon inside the search field)": a note about the layout written into the copy. */
+const NOTE = /[([][^)\]]*\b(icon|inside|within|next to|beside|below|above|aligned?|left|right|top|bottom|row|column|inline|placed?|position(ed)?|tbd|todo|placeholder|e\.g\.|i\.e\.|tooltip|hover|menu|sheet|modal|popover|dropdown|chip|badge|button)\b[^)\]]*[)\]]/i;
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'section';
@@ -60,6 +63,7 @@ function strings(m) {
     if (typeof it === 'string') out.push(it);
     else if (it) out.push(it.text, it.meta);
   }
+  if (m.action && typeof m.action === 'object') out.push(m.action.text);
   return out.filter(str);
 }
 
@@ -133,8 +137,26 @@ export function check(bp) {
           else if (n !== s.id) linked.add(n);
         }
         if ((m.nav !== undefined || m.back) && !['button', 'image', 'stat'].includes(m.kind)) errors.push(`${mat}: nav and back go on a button, or on list and nav items`);
+        if (m.inline !== undefined && typeof m.inline !== 'boolean') errors.push(`${mat}: inline is true or false`);
+        if (m.action !== undefined) {
+          const a = m.action;
+          if (m.kind !== 'field') errors.push(`${mat}: action is for a field`);
+          else if (!a || typeof a !== 'object' || Array.isArray(a)) errors.push(`${mat}: action is an object: { text, icon }`);
+          else {
+            if (!str(a.text)) errors.push(`${mat}: action needs text: its name, also read out when it is an icon`);
+            if (a.icon !== undefined && !str(a.icon)) errors.push(`${mat}: action icon is the icon's name, such as "filter"`);
+            if (a.badge !== undefined && !str(a.badge)) errors.push(`${mat}: action badge is short text, such as "1"`);
+            if (a.nav !== undefined && a.back) errors.push(`${mat}: action nav and back can't both be set`);
+            if (a.nav !== undefined) {
+              if (!ids.has(a.nav)) errors.push(`${mat}: action nav "${a.nav}" is not a screen id`);
+              else if (a.nav !== s.id) linked.add(a.nav);
+            }
+          }
+        }
         const filler = [...strings(m).filter((t) => FILLER.test(t.trim())), ...[m.label].filter((t) => str(t) && /\blorem\b|\bipsum\b/i.test(t))];
         if (filler.length) warnings.push(`${mat}: "${filler[0]}" looks like filler; use the real words`);
+        const note = [...strings(m), m.label].find((t) => str(t) && NOTE.test(t));
+        if (note) warnings.push(`${mat}: "${note}" reads as a note about the design, not words it shows. Say it with the format (inline, a field's action) or tell the owner the greybox can't show it`);
       });
       if (em > 1) errors.push(`${sat} has ${em} emphasised members; a section has at most one`);
     });
@@ -193,7 +215,18 @@ function memberHtml(m, ctx) {
       const control = m.multiline
         ? `<textarea id="${id}" rows="3"${ph}>${str(m.text) ? esc(m.text) : ''}</textarea>`
         : `<input id="${id}" type="text"${value}${ph}>`;
-      return `<div class="bp-field${em}"${emAttr}><label for="${id}">${esc(m.label)}</label>${control}</div>`;
+      const a = m.action;
+      if (!a) return `<div class="bp-field${em}"${emAttr}><label for="${id}">${esc(m.label)}</label>${control}</div>`;
+      /* An action inside the field's box, at its end: an icon (named, since a greybox draws
+         none) or a short text button. Its text is its accessible name either way. */
+      const badge = str(a.badge) ? `<span class="bp-badge" aria-hidden="true">${esc(a.badge)}</span>` : '';
+      const name = str(a.badge) ? `${a.text}, ${a.badge} on` : a.text;
+      const face = str(a.icon)
+        ? `<span class="bp-icon" aria-hidden="true">${esc(a.icon)}</span>${badge}`
+        : `${esc(a.text)}${badge}`;
+      const label = str(a.icon) || str(a.badge) ? ` aria-label="${esc(name)}"${str(a.icon) ? ` title="${esc(name)}"` : ''}` : '';
+      const btn = `<button type="button" class="bp-field-action${str(a.icon) ? ' bp-field-icon' : ''}" data-uh="${esc(`${ctx.at}.action`)}"${label}${navAttrs(a.nav, a)}>${face}</button>`;
+      return `<div class="bp-field${em}"${emAttr}><label for="${id}">${esc(m.label)}</label><div class="bp-field-box">${control}${btn}</div></div>`;
     }
     case 'toggle':
       return `<label class="bp-toggle${em}"${emAttr}><span>${esc(m.label)}</span><input type="checkbox" role="switch"${m.on ? ' checked' : ''}></label>`;
@@ -237,11 +270,23 @@ function section(sec, ctx, extra = '') {
   const more = rare.length
     ? `<details class="bp-more"><summary>More</summary><div class="bp-more-body">${rare.map((m) => member(m, ctx)).join('')}</div></details>`
     : '';
+  /* Consecutive inline members share one row that wraps. More joins the last row when the
+     section ends in one, so the overflow sits beside the actions it extends. */
+  const groups = [];
+  for (const m of frequent) {
+    const last = groups[groups.length - 1];
+    if (m.inline && Array.isArray(last)) last.push(m);
+    else groups.push(m.inline ? [m] : m);
+  }
+  const endsInRow = Array.isArray(groups[groups.length - 1]);
+  const body = groups.map((g, i) => Array.isArray(g)
+    ? `<div class="bp-inline">${g.map((m) => member(m, ctx)).join('')}${endsInRow && i === groups.length - 1 ? more : ''}</div>`
+    : member(g, ctx)).join('') + (endsInRow ? '' : more);
   const states = sec.states ? ` data-show-state="${esc(sec.states.join(' '))}"` : '';
   const cls = `bp-sec bp-${sec.role}${sec.place ? ` bp-at-${sec.place}` : ''}${extra ? ` bp-only-${extra}` : ''}`;
   return `<section class="${cls}" id="${esc(id)}" data-uh="${esc(`${ctx.anchor}.${slug(sec.name)}`)}" data-section="${esc(sec.name)}" aria-labelledby="${esc(id)}-tag"${states}>
       <p class="bp-tag" id="${esc(id)}-tag"><b>${esc(sec.name)}</b><span class="bp-job">${esc(sec.job)}</span></p>
-      <div class="bp-members">${frequent.map((m) => member(m, ctx)).join('')}${more}</div>
+      <div class="bp-members">${body}</div>
     </section>`;
 }
 
@@ -335,6 +380,16 @@ const CSS = `
   .bp-members { display: grid; gap: 12px; justify-items: start; min-width: 0; }
   .bp-members > * { max-width: 100%; }
   .bp-chrome .bp-members { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+  /* Members marked inline share a row that wraps when the screen is too narrow for it. */
+  .bp-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+  .bp-chrome .bp-inline { display: contents; }
+  /* More at the end of a row opens as a menu under it, so the row and the toggle stay put. */
+  .bp-inline > .bp-more { position: relative; width: auto; }
+  .bp-inline > .bp-more[data-flip] > .bp-more-body { inset-inline-start: auto; inset-inline-end: 0; }
+  .bp-inline > .bp-more > .bp-more-body {
+    position: absolute; inset-inline-start: 0; top: 100%; z-index: 2; min-width: 12rem; padding: 8px;
+    background: var(--bp-bg); border: 1px solid var(--bp-line); border-radius: 8px; justify-items: stretch;
+  }
   .bp-chrome .bp-title { flex: 1 1 0; min-width: min(10rem, 100%); }
   .bp-side .bp-members { display: grid; justify-items: stretch; }
 
@@ -359,6 +414,32 @@ const CSS = `
   .bp-field input, .bp-field textarea {
     min-height: 44px; padding: 8px 12px; font: inherit; color: inherit;
     border: 1.5px solid var(--bp-line); border-radius: 6px; background: var(--bp-bg);
+  }
+  /* A field with an action: one box, the input and the action inside it, the action at the end. */
+  .bp-field-box {
+    display: flex; align-items: stretch; min-width: 0;
+    border: 1.5px solid var(--bp-line); border-radius: 6px; background: var(--bp-bg);
+  }
+  .bp-field-box:focus-within { outline: 2px solid var(--bp-ink); outline-offset: 2px; }
+  .bp-field .bp-field-box input, .bp-field .bp-field-box textarea { flex: 1; min-width: 0; border: 0; background: none; }
+  .bp-field-box input:focus-visible, .bp-field-box textarea:focus-visible { outline: none; }
+  .bp-field-action {
+    flex: none; min-width: 44px; min-height: 44px; padding: 4px 12px; margin: 0;
+    font: inherit; font-size: 0.875rem; color: inherit; cursor: pointer;
+    border: 0; border-inline-start: 1px solid var(--bp-rule); border-radius: 0 5px 5px 0; background: var(--bp-block);
+  }
+  .bp-field-action { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+  .bp-field-icon { padding: 4px 6px; }
+  /* No icon is drawn: a dashed outline names it, and grows into a pill with a long name or large text. */
+  .bp-icon {
+    display: grid; place-items: center; min-width: 2.125rem; min-height: 2.125rem; padding: 0.25em 0.4em;
+    border: 1.5px dashed var(--bp-line); border-radius: 999px;
+    font-size: 0.5rem; line-height: 1; color: var(--bp-muted); text-transform: lowercase; white-space: nowrap;
+  }
+  /* A field action's state, such as how many filters are on, shown on the control itself. */
+  .bp-badge {
+    display: inline-grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: 0.25rem;
+    border-radius: 999px; background: var(--bp-ink); color: var(--bp-on-em); font-size: 0.75rem; font-weight: 700; line-height: 1;
   }
   .bp-toggle { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; width: 100%; }
   .bp-toggle input {
@@ -419,6 +500,17 @@ const SCRIPT = `window.ultrahandSetup = function (canvas) {
     });
   }
   canvas.onResize(pad);
+  /* A row's More menu opens from its start edge, or from its end when that would leave the screen. */
+  canvas.$$('.bp-inline > .bp-more').forEach(function (d) {
+    d.addEventListener('toggle', function () {
+      d.removeAttribute('data-flip');
+      if (!d.open) return;
+      var body = d.querySelector('.bp-more-body'), screen = d.closest('.bp-screen');
+      var b = body.getBoundingClientRect(), s = screen.getBoundingClientRect();
+      var rtl = getComputedStyle(d).direction === 'rtl';
+      if (rtl ? b.left < s.left : b.right > s.right) d.setAttribute('data-flip', '');
+    });
+  });
   canvas.onNavigate(function () { requestAnimationFrame(pad); });
 };`;
 

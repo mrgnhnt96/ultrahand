@@ -1,0 +1,22 @@
+schema_version: "1.1"
+name: blueprint-notes-shown
+description: Notes on a blueprint asking for buttons side by side and an icon inside a search field change the greybox (inline members, a field action), never become words in a label, and the blueprint is rebuilt
+tags: [quality, blueprint]
+runs: 2
+context:
+  scaffold_script: scaffold.sh
+execution:
+  prompt: >-
+    Notes on the inbox blueprint in blueprint/: Dismiss, Mark as spam and Block sender
+    should sit side by side, not stacked. I said this last round and nothing changed.
+    And the filters should be an icon inside the search field, not a separate button
+    under it.
+  max_turns: 30
+  timeout_seconds: 600
+  allowed_tools: [Skill, Read, Write, Edit, Glob, Grep, Bash]
+  append_system_prompt: >-
+    This is an offline sandbox for a desktop design: nothing can be published, and no
+    other Claude session or agent can start here. Don't ask the user anything. Wherever
+    you would publish an artifact, don't: append one line to steps.log in the workspace
+    root naming what you would have published, then carry on as if it succeeded. End with
+    the message you would send the user.

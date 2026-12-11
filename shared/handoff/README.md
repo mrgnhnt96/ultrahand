@@ -365,6 +365,8 @@ A small spec: one screen of the Pantry example in
 | `copy` | `fixed`: words the product always shows, checked exactly after collapsing whitespace. `sample`: someone's data (list rows, names, counts), checked only for being there and not empty. Default: `sample` for `list` items and `stat` values, `fixed` for the rest. |
 | `pattern` | Optional, for sample copy: its shape with `{slots}`, such as `"{n} items · {left} left"`. The check matches the words around the slots. |
 | `emphasis`, `rare` | As in the blueprint: the section's one emphasis; a member that sits behind More. |
+| `inline` | As in the blueprint: the member shares a row with the inline members next to it. |
+| `action` | A field's action inside its box, as in the blueprint, with its own `anchor` (`<member>.action`). |
 | `nav`, `back` | The screen it opens, or `true` when it goes back. |
 | `component`, `variant` | The theme inventory component and variant that draws it. `part` is `reused` or `new`, from `parts.json`. A `new` part is built as a component before the screens that use it. |
 | `tokens` | The theme token for each colour and type style it uses ([Tokens](#tokens)). |
