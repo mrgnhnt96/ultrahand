@@ -219,6 +219,11 @@ svg .uh-fill { fill: currentColor; stroke: none; opacity: 0.35; }
 /* Comment mode changes what every click does, so its button carries the pin colour. */
 #uh-comment[aria-pressed="true"] { color: var(--pin-ink); box-shadow: inset 0 0 0 2px var(--pin-ink); }
 #uh-comment[aria-pressed="true"]:focus-visible { outline-color: var(--pin-ink); }
+/* Only editors can comment: a lock in the bubble, and the button opens what to do about it. */
+#uh-comment .uh-lock { display: none; }
+#uh-comment[data-locked] { color: var(--muted); }
+#uh-comment[data-locked] .uh-lock { display: inline; }
+.uh-split #uh-comment[aria-expanded="true"] { border-left: 0; }
 .uh-help-q { font-weight: 600; }
 .uh-problems { display: none; color: var(--warn); gap: 4px; }
 body[data-problems] .uh-problems { display: inline-flex; }
@@ -806,6 +811,12 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
 .uh-notes-total:empty { display: none; }
 .uh-notes-head .uh-btn { height: 28px; border-radius: 999px; }
 .uh-btn.uh-small { padding: 0 10px; font-size: 12px; }
+.uh-notes-access { margin: 0 8px 10px; padding: 10px 12px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.uh-notes-access[hidden] { display: none; }
+.uh-notes-access:focus { outline: none; }
+.uh-notes-access:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.uh-notes-access h3 { margin: 0 0 2px; font-size: 14px; line-height: 1.4; font-weight: 600; color: var(--ink); }
+.uh-notes-access p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink); }
 .uh-notes-empty, .uh-notes-status { margin: 0; font-size: 12px; color: var(--muted); }
 .uh-notes-empty { padding: 4px 14px 14px; line-height: 1.5; }
 .uh-notes-msg { display: flex; align-items: center; gap: 8px; padding: 0 14px 10px; }
@@ -1080,7 +1091,7 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
     <span class="uh-sep" aria-hidden="true"></span>
     <div class="uh-grp" role="group" aria-label="Comments and help">
       <span class="uh-split" role="group" aria-label="Comments">
-        <button class="uh-db" type="button" id="uh-comment" aria-pressed="false" aria-label="Comment" data-tip="Comment" data-keys="C" data-sub="Click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z"/></svg></button>
+        <button class="uh-db" type="button" id="uh-comment" aria-pressed="false" aria-label="Comment" data-tip="Comment" data-keys="C" data-sub="Click or tap to drop a pin, drag or hold to mark an area; from the keyboard, ↑ ↓ and Enter"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a1.5 1.5 0 0 1 1.5 1.5v6a1.5 1.5 0 0 1-1.5 1.5H8l-3 2.5V11.5H3A1.5 1.5 0 0 1 1.5 10V4A1.5 1.5 0 0 1 3 2.5z"/><g class="uh-lock"><path d="M6.6 6.6V5.7a1.4 1.4 0 0 1 2.8 0v.9"/><rect x="5.7" y="6.6" width="4.6" height="3" rx=".6" fill="currentColor" stroke="none"/></g></svg></button>
         <button class="uh-db" type="button" id="uh-notes-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="uh-notes-pop" data-tip="Notes"><span class="uh-mono" id="uh-notes-count" aria-hidden="true">0</span></button>
       </span>
       <button class="uh-db uh-problems" type="button" id="uh-problems"></button>
@@ -1191,6 +1202,7 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
       <button class="uh-btn uh-ghost uh-icon" type="button" id="uh-note-screen" aria-label="Add a note about the whole screen" data-tip="Add a note about the whole screen" data-sub="Without a pin"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 3v10M3 8h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
       <button class="uh-btn uh-ghost uh-danger uh-small" type="button" id="uh-notes-clear">Clear all</button>
     </div>
+    <div class="uh-notes-access" id="uh-notes-access" role="group" aria-labelledby="uh-notes-access-title" aria-describedby="uh-notes-access-text" tabindex="-1" data-autofocus hidden><h3 id="uh-notes-access-title">Only editors can comment</h3><p id="uh-notes-access-text"></p></div>
     <div class="uh-notes-show" id="uh-notes-show-row" hidden><button class="uh-switch" type="button" id="uh-notes-show" aria-pressed="false"><span class="uh-track" aria-hidden="true"></span><span id="uh-notes-show-text">Show addressed</span></button></div>
     <p class="uh-notes-empty" id="uh-notes-empty">No notes yet. Turn on comment mode, then click the screen to drop a pin or drag to mark an area.</p>
     <div class="uh-note-scroll" id="uh-note-scroll"><ol class="uh-note-list" id="uh-note-list"></ol></div>
@@ -3157,7 +3169,7 @@ window.ultrahandSetup = function (canvas) {
         return x.tabIndex >= 0 && !x.disabled && onShow(x);
       });
       var a = document.activeElement;
-      var out = e.shiftKey ? (a === stops[0] || a === panel.querySelector('[data-autofocus]')) : a === stops[stops.length - 1];
+      var out = e.shiftKey ? (a === stops[0] || a === panel.querySelector('[data-autofocus]')) : !stops.length || a === stops[stops.length - 1];
       if (!out) return;
       e.preventDefault();
       var trig = openPop.trigger;
@@ -3489,7 +3501,10 @@ window.ultrahandSetup = function (canvas) {
     ['Comment box', kb('Mod Enter') + ' saves, ' + kb('Esc') + ' cancels'],
     ['This list', kb('?')]
   ];
-  el.keysList.innerHTML = KEYS.map(function (k) { return '<dt>' + k[0] + '</dt><dd>' + k[1] + '</dd>'; }).join('');
+  function listKeys(keys) {
+    el.keysList.innerHTML = keys.map(function (k) { return '<dt>' + k[0] + '</dt><dd>' + k[1] + '</dd>'; }).join('');
+  }
+  listKeys(KEYS);
   /* Key caps in tooltips follow the system too. */
   el.zoomOut.dataset.keys = 'Mod −';
   el.zoomIn.dataset.keys = 'Mod =';
@@ -3525,6 +3540,7 @@ window.ultrahandSetup = function (canvas) {
     btn: byId('uh-notes-btn'), count: byId('uh-notes-count'), pop: byId('uh-notes-pop'),
     list: byId('uh-note-list'), scroll: byId('uh-note-scroll'), total: byId('uh-notes-total'), empty: byId('uh-notes-empty'), screenNote: byId('uh-note-screen'),
     clear: byId('uh-notes-clear'), where: byId('uh-notes-where'), foot: byId('uh-notes-foot'), saveNow: byId('uh-notes-save'), status: byId('uh-notes-status'), undo: byId('uh-notes-undo'),
+    access: byId('uh-notes-access'), accessText: byId('uh-notes-access-text'),
     showRow: byId('uh-notes-show-row'), show: byId('uh-notes-show'), showText: byId('uh-notes-show-text'), cDone: byId('uh-composer-done'), cReopen: byId('uh-composer-reopen'),
     composer: byId('uh-composer'), cTitle: byId('uh-composer-title'), cWhere: byId('uh-composer-where'),
     cText: byId('uh-composer-text'), cSize: byId('uh-composer-size'), cAway: byId('uh-composer-away'), cSizeGo: byId('uh-composer-size-go'), cDelete: byId('uh-composer-delete'), cNum: byId('uh-composer-num'), cHint: byId('uh-composer-hint'), cCancel: byId('uh-composer-cancel'), cSave: byId('uh-composer-save')
@@ -3579,6 +3595,15 @@ window.ultrahandSetup = function (canvas) {
   /* A note from before authors were kept, still in this browser, is this viewer's. */
   notes.forEach(function (n) { if (!n.author) n.author = me; });
   function mine(n) { return n.author === me; }
+  /* Only the artifact's editors (and its owner) can comment. Everyone else can read the notes,
+     and is told to ask for editor access. A page opened outside Claude has no roles, so
+     anyone can comment there and the notes stay in the browser. */
+  var access = window.claude && typeof window.claude.use === 'function' ? 'checking' : 'open';
+  /* 'open' (no roles here), 'checking' (asking), 'editor', or 'ask' (not an editor) */
+  var wanted = null; /* { keys } when Comment was pressed while still checking */
+  function canComment() { return access === 'open' || access === 'editor'; }
+  /* A note that never left this browser can always be deleted from it. */
+  function canDelete(n) { return mine(n) && (canComment() || !(n.stored || n.synced)); }
 
   function saveNotes() {
     try { localStorage.setItem(NOTES_KEY, JSON.stringify(notes)); } catch (err) { /* storage blocked */ }
@@ -3620,7 +3645,7 @@ window.ultrahandSetup = function (canvas) {
   /* Write notes (after a viewer action only), plus any not yet in the database and any
      delete it hasn't confirmed. Resolves true when every write landed. */
   function pushNotes(list) {
-    if (storeState !== 'ok') return Promise.resolve(false);
+    if (storeState !== 'ok' || !canComment()) return Promise.resolve(false);
     var todo = list.slice();
     notes.forEach(function (n) { if (!n.synced && todo.indexOf(n) < 0) todo.push(n); });
     var calls = todo.map(function (n) {
@@ -4022,8 +4047,9 @@ window.ultrahandSetup = function (canvas) {
   }
   function drawNotes() {
     var L = nel.layer;
-    L.hidden = !commenting;
-    if (!commenting) { drawGhosts(); placeComposer(); return; }
+    /* Someone who can't comment sees the pins while a note is open to read. */
+    L.hidden = !commenting && !(editing && editing.reading && editing.note.kind !== 'screen');
+    if (L.hidden) { drawGhosts(); placeComposer(); return; }
     L.style.left = el.host.offsetLeft + 'px';
     L.style.top = el.host.offsetTop + 'px';
     L.style.width = el.host.offsetWidth + 'px';
@@ -4265,9 +4291,10 @@ window.ultrahandSetup = function (canvas) {
   }
   function openComposer(n, isNew) {
     /* Someone else's note opens to read only: no editing, saving or deleting it for everyone. */
-    var theirs = !isNew && !mine(n);
-    editing = { note: n, isNew: isNew, theirs: theirs };
-    nel.cTitle.textContent = (isNew ? 'New comment ' : theirs ? 'Someone else’s comment ' : 'Comment ') + noteNumber(n);
+    if (isNew && !canComment()) return;
+    var theirs = !isNew && (!mine(n) || !canComment());
+    editing = { note: n, isNew: isNew, theirs: theirs, reading: !canComment() };
+    nel.cTitle.textContent = (isNew ? 'New comment ' : !mine(n) ? 'Someone else’s comment ' : 'Comment ') + noteNumber(n);
     nel.cWhere.textContent = whereText(n) + (theirs ? '. You can read it but not change it.' : '');
     nel.cText.value = n.text || '';
     nel.cText.readOnly = theirs;
@@ -4314,7 +4341,7 @@ window.ultrahandSetup = function (canvas) {
       else focusCommentControl();
     }
   }
-  function focusCommentControl() { nel.comment.focus(); }
+  function focusCommentControl() { (canComment() ? nel.comment : nel.btn).focus(); }
   function deleteNote(n) {
     notes = notes.filter(function (x) { return x.id !== n.id; });
     saveNotes();
@@ -4384,7 +4411,15 @@ window.ultrahandSetup = function (canvas) {
   }
   /* Comment and C turn comment mode on for the concept in view: from the keyboard, the
      outline would otherwise pan the stage away to the selected one. */
-  function toggleCommenting() {
+  function toggleCommenting(keys) {
+    if (access === 'checking') {
+      wanted = wanted ? null : { keys: !!keys };
+      nel.hint.hidden = !wanted;
+      nel.aimLive.textContent = wanted ? CHECKING : '';
+      showHint();
+      return;
+    }
+    if (!canComment()) { togglePop(nel.pop, nel.comment); return; }
     var seen = !commenting && conceptInView();
     if (seen) selectConcept(seen);
     setCommenting(!commenting);
@@ -4412,6 +4447,41 @@ window.ultrahandSetup = function (canvas) {
       else focusCommentControl();
     }
   }
+  var CHECKING = 'Checking whether you can comment…';
+  /* The viewer's role, once Claude answers. `known` is false when it couldn't say who this is
+     (signed out, say). A press of Comment made while waiting now does what it would have. */
+  function setAccess(editor, known) {
+    var w = wanted;
+    wanted = null;
+    access = editor ? 'editor' : 'ask';
+    nel.hint.hidden = !commenting;
+    nel.aimLive.textContent = '';
+    if (!editor) {
+      nel.accessText.textContent = known
+        ? 'Ask the design’s owner for editor access, then reload this page.'
+        : 'Claude couldn’t confirm that you’re an editor. Sign in and reload this page, or ask the design’s owner for editor access.';
+      nel.comment.dataset.locked = '';
+      nel.comment.removeAttribute('aria-pressed');
+      nel.comment.setAttribute('aria-haspopup', 'dialog');
+      nel.comment.setAttribute('aria-expanded', 'false');
+      nel.comment.setAttribute('aria-controls', 'uh-notes-pop');
+      nel.comment.setAttribute('aria-label', 'Comment, editors only');
+      nel.comment.dataset.sub = known ? 'Only editors can comment. Ask the design’s owner for editor access.'
+        : 'Only editors can comment. Sign in and reload this page, or ask the design’s owner for editor access.';
+      /* Shortcuts lists only what works here. */
+      listKeys(KEYS.filter(function (k) { return !/^Comment/.test(k[0]); }).concat([['Notes', kb('C') + ' (only editors can comment)']]));
+      /* An open Notes panel gets the message without moving focus, so say it. */
+      if (isOpen(nel.pop)) nel.aimLive.textContent = 'Only editors can comment. ' + nel.accessText.textContent;
+      nel.layer.tabIndex = -1;
+      nel.layer.setAttribute('aria-label', 'Comments on the screen');
+    }
+    renderNotesUI();
+    if (w && !(editing || (!editor && isOpen(nel.pop)))) {
+      toggleCommenting();
+      if (commenting && w.keys) nel.layer.focus({ preventScroll: true });
+    }
+    showHint();
+  }
   /* The element in the screen that had focus when a key turned comment mode on. */
   var screenFocus = null;
   function deepFocus() {
@@ -4431,7 +4501,7 @@ window.ultrahandSetup = function (canvas) {
   function showHint() {
     var keys = commenting && document.activeElement === nel.layer && nel.layer.matches(':focus-visible');
     /* While the comment box is open, its keys, whatever started it. */
-    nel.hint.textContent = editing ? (MAC ? '⌘ Enter saves · Esc closes, keeping the text' : 'Ctrl+Enter saves · Esc closes, keeping the text')
+    nel.hint.textContent = wanted ? CHECKING : editing ? (MAC ? '⌘ Enter saves · Esc closes, keeping the text' : 'Ctrl+Enter saves · Esc closes, keeping the text')
       : HINTS[keys ? (innerWidth < 600 ? 'keysShort' : 'keys') : modality];
     layoutNotes();
   }
@@ -4440,7 +4510,7 @@ window.ultrahandSetup = function (canvas) {
     if (m !== modality) { modality = m; showHint(); }
   }, true);
   nel.comment.addEventListener('click', function (e) {
-    toggleCommenting();
+    toggleCommenting(e.detail === 0);
     /* Pressed from the keyboard (no pointer, so no click count), it goes on to the layer, as C does. */
     if (commenting && e.detail === 0) { nel.layer.focus({ preventScroll: true }); showHint(); }
   });
@@ -4459,7 +4529,7 @@ window.ultrahandSetup = function (canvas) {
     if (key && (!typing || field) && !editing) {
       e.preventDefault();
       var from = !commenting && inScreen(path) ? deepFocus() : null;
-      toggleCommenting();
+      toggleCommenting(true);
       screenFocus = from;
       /* From the keyboard, comment mode starts on the layer, where the arrows pick an element. */
       if (commenting) { nel.layer.focus({ preventScroll: true }); showHint(); }
@@ -4507,6 +4577,8 @@ window.ultrahandSetup = function (canvas) {
      A touch is sorted out by startTouch. */
   nel.layer.addEventListener('pointerdown', function (e) {
     if (e.target.closest('.uh-pin')) return;
+    /* Reading a note without being able to comment: a press beside it closes it. */
+    if (!commenting) { e.preventDefault(); closeComposer(false, true); return; }
     if (e.pointerType === 'touch') startTouch(e);
     else startSketch(e);
   });
@@ -4746,7 +4818,7 @@ window.ultrahandSetup = function (canvas) {
     return (dir > 0 ? on[0] : on[on.length - 1]) || aim;
   }
   nel.layer.addEventListener('keydown', function (e) {
-    if (e.target !== nel.layer || e.ctrlKey || e.metaKey || e.altKey || editing) return;
+    if (!commenting || e.target !== nel.layer || e.ctrlKey || e.metaKey || e.altKey || editing) return;
     var k = e.key;
     if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Home' || k === 'End') {
       var list = aimList();
@@ -4897,7 +4969,7 @@ window.ultrahandSetup = function (canvas) {
       (to ? to.previousElementSibling : nel.undo).focus();
     });
     li.append(b);
-    if (mine(note)) li.append(del);
+    if (canDelete(note)) li.append(del);
     return li;
   }
   function renderNotesUI() {
@@ -4912,8 +4984,10 @@ window.ultrahandSetup = function (canvas) {
     nel.showRow.hidden = done === 0;
     nel.show.setAttribute('aria-pressed', String(showAddressed));
     nel.showText.textContent = 'Show addressed (' + done + ')';
-    nel.empty.textContent = done && !open ? (done === 1 ? 'The note here is addressed.' : 'All ' + done + ' notes here are addressed.') + ' Show addressed to see ' + (done === 1 ? 'it' : 'them') + (commenting ? ', or click the screen to leave another.' : ', or turn on comment mode to leave another.') : EMPTY_TEXT;
+    nel.empty.textContent = done && !open ? (done === 1 ? 'The note here is addressed.' : 'All ' + done + ' notes here are addressed.') + ' Show addressed to see ' + (done === 1 ? 'it' : 'them') + (!canComment() ? '.' : commenting ? ', or click the screen to leave another.' : ', or turn on comment mode to leave another.') : canComment() ? EMPTY_TEXT : 'No notes yet.';
     nel.empty.hidden = listed.length > 0;
+    nel.access.hidden = access !== 'ask';
+    nel.screenNote.hidden = !canComment();
     nel.scroll.hidden = listed.length === 0;
     /* A snapshot can re-render the list under the viewer's focus: put it back on the same row. */
     var fa = document.activeElement;
@@ -4961,7 +5035,7 @@ window.ultrahandSetup = function (canvas) {
     nel.clear.textContent = others ? (hiding ? 'Clear my open' : 'Clear mine') : hiding ? 'Clear open' : 'Clear all';
     nel.clear.dataset.tip = 'Delete ' + (others ? 'your ' : own === 1 ? 'the ' : hiding ? 'the ' : 'all ') + (own === 1 ? '' : own + ' ') + (hiding ? 'open ' : '') + (own === 1 ? 'note' : 'notes') +
       (others ? '; other people’s stay' : '') + (hiding ? '; addressed notes stay' : '');
-    nel.clear.hidden = own === 0;
+    nel.clear.hidden = own === 0 || !canComment();
     nel.clear.disabled = own === 0;
     /* Say where the notes are, from their real state, so the viewer knows what Claude can read. */
     var local = notes.filter(function (x) { return !x.synced; }).length;
@@ -4971,7 +5045,9 @@ window.ultrahandSetup = function (canvas) {
     }
     var goneText = gone ? (gone === 1 ? '1 deleted note is' : gone + ' deleted notes are') + ' still saved with the design.' : '';
     var where = '';
-    if (storeState === 'ok') {
+    if (!canComment()) {
+      where = access === 'ask' && local ? onlyHere() + ' only in this browser, so Claude can’t read ' + (local === 1 ? 'it.' : 'them.') : '';
+    } else if (storeState === 'ok') {
       where = local || gone
         ? [local ? onlyHere() + ' only in this browser so far.' : '', goneText].filter(Boolean).join(' ')
         : n ? 'Saved with this design. Tell Claude you left notes and it reads them here.' : '';
@@ -4983,7 +5059,7 @@ window.ultrahandSetup = function (canvas) {
       where = n ? 'Saved in this browser only, so Claude can’t read these. Notes left on the published design are saved where Claude can read them.' : '';
     }
     nel.where.textContent = where;
-    nel.saveNow.hidden = !(storeState === 'ok' && (local || gone));
+    nel.saveNow.hidden = !(storeState === 'ok' && canComment() && (local || gone));
     nel.foot.hidden = !where;
   }
   /* Opening a note from the list goes to its screen and state and opens its comment box. */
@@ -4995,7 +5071,7 @@ window.ultrahandSetup = function (canvas) {
     if (!n.cellState && n.state && n.state !== st.state && states.some(function (s) { return s.id === n.state; })) setState(n.state);
     var e = noteEl(n);
     if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' });
-    if (n.kind !== 'screen' && !commenting) setCommenting(true);
+    if (n.kind !== 'screen' && !commenting && canComment()) setCommenting(true);
     openComposer(n, false);
   }
   nel.show.addEventListener('click', function () {
@@ -5053,6 +5129,9 @@ window.ultrahandSetup = function (canvas) {
   /* Notes go to the artifact's database where the page was published with the db
      capability; everywhere else they stay in this browser. */
   if (window.claude && typeof window.claude.use === 'function') {
+    Promise.resolve(window.claude.use('user')).then(function (user) {
+      return user ? Promise.resolve(user.canEdit()).then(function (yes) { setAccess(yes === true, true); }) : setAccess(false, false);
+    }).catch(function () { if (access === 'checking') setAccess(false, false); });
     Promise.resolve(window.claude.use('db')).then(function (db) {
       if (!db) { storeState = 'none'; renderNotesUI(); return; }
       store = db.collection(NOTES_COL);
