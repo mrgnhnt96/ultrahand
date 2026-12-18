@@ -925,6 +925,24 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   font: 14px/1.5 var(--font-ui);
   resize: none;
 }
+/* A note you can't change is plain text, not a field. */
+.uh-composer textarea[hidden] { display: none; }
+.uh-composer-read {
+  margin: 0; padding: 9px 4px 7px; overflow: auto; overscroll-behavior: contain;
+  max-height: 208px; /* cuts a line in half, so a long note shows it goes on */
+  border-radius: 4px;
+  /* Scroll shadows, as in the Notes list. */
+  background:
+    linear-gradient(var(--surface), transparent) top / 100% 14px no-repeat local,
+    linear-gradient(transparent, var(--surface)) bottom / 100% 14px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(0 0 0 / 0.22), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(0 0 0 / 0.22), transparent) bottom / 100% 8px no-repeat scroll;
+  font: 14px/1.5 var(--font-ui); color: var(--ink); white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.uh-composer-read:focus { outline: none; }
+.uh-composer-read:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+.uh-composer:has(.uh-composer-read:not([hidden])) .uh-composer-away { margin-inline: 4px; }
+.uh-composer-ro { font-size: 12px; color: var(--muted); }
 .uh-composer textarea::placeholder { color: var(--muted); }
 .uh-composer-size { margin: 4px 4px 0; }
 .uh-composer-size[hidden] { display: none; }
@@ -934,7 +952,7 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   background: color-mix(in srgb, var(--warn) 14%, transparent); color: color-mix(in srgb, var(--warn) 70%, var(--ink));
   font-size: 12px; font-weight: 500;
 }
-.uh-composer:has(.uh-composer-size:not([hidden])) { background: var(--surface); }
+.uh-composer:has(.uh-composer-size:not([hidden])), .uh-composer:has(.uh-composer-read:not([hidden])) { background: var(--surface); }
 /* A note whose element isn't in this view: said in words, since there's no pin to point at. */
 .uh-composer-away { margin: 6px 6px 0; font-size: 12px; line-height: 1.4; color: var(--muted); }
 .uh-composer-away[hidden] { display: none; }
@@ -1109,8 +1127,10 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   <p class="uh-composer-away" id="uh-composer-away" hidden></p>
   <p class="uh-composer-away" id="uh-composer-done" hidden></p>
   <textarea id="uh-composer-text" rows="3" maxlength="2000" aria-labelledby="uh-composer-title" aria-describedby="uh-composer-where uh-composer-away uh-composer-done" placeholder="What should change here?"></textarea>
+  <p class="uh-composer-read" id="uh-composer-read" hidden></p>
   <div class="uh-composer-bar">
     <span class="uh-badge" id="uh-composer-num" aria-hidden="true"></span>
+    <span class="uh-composer-ro" id="uh-composer-ro" hidden>Read only</span>
     <button class="uh-btn uh-ghost uh-icon uh-danger" type="button" id="uh-composer-delete" aria-label="Delete comment" data-tip="Delete comment"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 4.5h11M6.5 4.5V3a1 1 0 0 1 1-1h1a1 1 0 0 1 1 1v1.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.8 7v4.5M9.2 7v4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button class="uh-btn uh-ghost" type="button" id="uh-composer-reopen" hidden data-tip="Reopen this note" data-sub="Takes effect when you save">Reopen</button>
     <span class="uh-grow"></span>
@@ -3543,6 +3563,7 @@ window.ultrahandSetup = function (canvas) {
     access: byId('uh-notes-access'), accessText: byId('uh-notes-access-text'),
     showRow: byId('uh-notes-show-row'), show: byId('uh-notes-show'), showText: byId('uh-notes-show-text'), cDone: byId('uh-composer-done'), cReopen: byId('uh-composer-reopen'),
     composer: byId('uh-composer'), cTitle: byId('uh-composer-title'), cWhere: byId('uh-composer-where'),
+    cRead: byId('uh-composer-read'), cRo: byId('uh-composer-ro'),
     cText: byId('uh-composer-text'), cSize: byId('uh-composer-size'), cAway: byId('uh-composer-away'), cSizeGo: byId('uh-composer-size-go'), cDelete: byId('uh-composer-delete'), cNum: byId('uh-composer-num'), cHint: byId('uh-composer-hint'), cCancel: byId('uh-composer-cancel'), cSave: byId('uh-composer-save')
   };
   var NOTES_KEY = 'uh-notes:' + (cfg.title || 'canvas');
@@ -4297,7 +4318,12 @@ window.ultrahandSetup = function (canvas) {
     nel.cTitle.textContent = (isNew ? 'New comment ' : !mine(n) ? 'Someone else’s comment ' : 'Comment ') + noteNumber(n);
     nel.cWhere.textContent = whereText(n) + (theirs ? '. You can read it but not change it.' : '');
     nel.cText.value = n.text || '';
-    nel.cText.readOnly = theirs;
+    nel.cText.readOnly = nel.cText.hidden = theirs;
+    nel.cRead.hidden = nel.cRo.hidden = !theirs;
+    nel.cRead.textContent = theirs ? n.text || '' : '';
+    nel.cHint.hidden = theirs;
+    if (theirs) nel.composer.setAttribute('aria-describedby', 'uh-composer-where uh-composer-read uh-composer-away uh-composer-done');
+    else nel.composer.removeAttribute('aria-describedby');
     nel.cNum.textContent = noteNumber(n);
     nel.cDelete.hidden = isNew || theirs;
     nel.cNum.toggleAttribute('data-addressed', !isNew && isAddressed(n));
@@ -4309,10 +4335,15 @@ window.ultrahandSetup = function (canvas) {
     fitComposerText();
     showComposerSize();
     nel.composer.hidden = false;
+    nel.cRead.scrollTop = 0;
+    /* A long note scrolls, so the keyboard needs a way to it. */
+    if (theirs && nel.cRead.scrollHeight > nel.cRead.clientHeight) nel.cRead.tabIndex = 0;
+    else nel.cRead.removeAttribute('tabindex');
     drawNotes();
     showHint();
-    nel.cText.focus({ preventScroll: true });
+    focusComposer();
   }
+  function focusComposer() { (editing && editing.theirs ? nel.cCancel : nel.cText).focus({ preventScroll: true }); }
   /* Closing keeps typed words: Save, Esc and a click elsewhere store them, Cancel drops them. */
   function closeComposer(save, refocus) {
     if (!editing) return;
@@ -4374,7 +4405,7 @@ window.ultrahandSetup = function (canvas) {
     showAtNoteSize(editing.note);
     showComposerSize();
     drawNotes();
-    nel.cText.focus({ preventScroll: true });
+    focusComposer();
   });
   nel.cCancel.addEventListener('click', function () { closeComposer(false, true); });
   nel.cDelete.addEventListener('click', function () {
@@ -4501,7 +4532,7 @@ window.ultrahandSetup = function (canvas) {
   function showHint() {
     var keys = commenting && document.activeElement === nel.layer && nel.layer.matches(':focus-visible');
     /* While the comment box is open, its keys, whatever started it. */
-    nel.hint.textContent = wanted ? CHECKING : editing ? (MAC ? '⌘ Enter saves · Esc closes, keeping the text' : 'Ctrl+Enter saves · Esc closes, keeping the text')
+    nel.hint.textContent = wanted ? CHECKING : editing && editing.theirs ? 'Esc closes the note' : editing ? (MAC ? '⌘ Enter saves · Esc closes, keeping the text' : 'Ctrl+Enter saves · Esc closes, keeping the text')
       : HINTS[keys ? (innerWidth < 600 ? 'keysShort' : 'keys') : modality];
     layoutNotes();
   }
@@ -4872,7 +4903,7 @@ window.ultrahandSetup = function (canvas) {
     if (n) {
       if (editing && editing.note !== n) closeComposer(true, false);
       openComposer(n, false);
-    } else if (editing) nel.cText.focus();
+    } else if (editing) focusComposer();
   });
   /* The layer covers the screen, so the wheel is passed on to whatever scrolls under it;
      once that can't scroll further, the stage pans as usual. */
