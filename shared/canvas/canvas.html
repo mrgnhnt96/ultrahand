@@ -1662,7 +1662,9 @@ window.ultrahandSetup = function (canvas) {
     '.uh-viewport[data-touch] *::-webkit-scrollbar { display: none; }',
     /* No overscroll-behavior: once the screen can't scroll further, the wheel pans the stage. */
     '[data-screen] { height: 100%; overflow: auto; }',
-    '[data-screen][hidden], [hidden] { display: none !important; }'
+    '[data-screen][hidden], [hidden] { display: none !important; }',
+    /* Comment mode: a tooltip the pointer passes through can still be commented on. */
+    '[data-uh-point] { pointer-events: auto !important; }'
   ].join('\n');
   var root, viewport, screens = [], currentScreen = null, stack = [], scrolls = {};
   var act = null, sel = null;
@@ -1724,6 +1726,8 @@ window.ultrahandSetup = function (canvas) {
       return false;
     }
     if (currentScreen) {
+      /* A hover held for comments belongs to the screen being left. */
+      if (commenting) releaseHover(null);
       scrolls[currentScreen.dataset.screen] = currentScreen.scrollTop;
       currentScreen.hidden = true;
     }
@@ -3435,6 +3439,8 @@ window.ultrahandSetup = function (canvas) {
      still counts as outside, so a popover doesn't stay open across a screen change. Runs
      just before the screens' setup, after the canvas has added its own listeners. */
   var SCREEN_PRESS = { pointerdown: 1, mousedown: 1, touchstart: 1, click: 1, dblclick: 1, auxclick: 1, contextmenu: 1, focusin: 1 };
+  /* Hover listeners on the page skip every real event while comment mode is on (holdHover). */
+  var SCREEN_HOVER = { pointerover: 1, pointerout: 1, pointermove: 1, mouseover: 1, mouseout: 1, mousemove: 1 };
   var COMMENT_CHROME = '#uh-comment, #uh-notes-btn, #uh-notes-pop, #uh-notes, #uh-composer, #uh-comment-hint, #uh-help-btn, #uh-keys, #uh-tip';
   function inCommentChrome(node) {
     return node instanceof Element && !inScreen([node]) && !!node.closest(COMMENT_CHROME);
@@ -3448,11 +3454,11 @@ window.ultrahandSetup = function (canvas) {
       var add = target.addEventListener, remove = target.removeEventListener, wrapped = new WeakMap();
       function keyOf(type, opts) { return type + '|' + !!(opts === true || (opts && opts.capture)); }
       target.addEventListener = function (type, fn, opts) {
-        if (!SCREEN_PRESS[type] || !fn) return add.call(this, type, fn, opts);
+        if (!(SCREEN_PRESS[type] || SCREEN_HOVER[type]) || !fn) return add.call(this, type, fn, opts);
         var byKey = wrapped.get(fn) || {}, k = keyOf(type, opts);
         if (!byKey[k]) {
           byKey[k] = function (e) {
-            if (fromCanvas(e)) return;
+            if (SCREEN_HOVER[type] ? commenting && e.isTrusted : fromCanvas(e)) return;
             return typeof fn === 'function' ? fn.call(this, e) : fn.handleEvent(e);
           };
           wrapped.set(fn, byKey);
@@ -3472,6 +3478,80 @@ window.ultrahandSetup = function (canvas) {
     }
     window.addEventListener('focusout', hideLeave, true);
     window.addEventListener('blur', hideLeave, true);
+    /* Leave events don't cross the shadow root, so they are caught there, ahead of the screen. */
+    concepts.forEach(function (c) {
+      ['pointerout', 'mouseout', 'pointerleave', 'mouseleave'].forEach(function (type) {
+        c.root.addEventListener(type, keepHover, true);
+      });
+    });
+  }
+
+  /* ---------- Hover held for comments ---------- */
+  /* Comment mode lays a layer over the screen, which to the screen is the pointer leaving, so
+     a popup open on hover would close before it could be commented on. While the mode is on,
+     the screen isn't told the pointer left, and what was under it keeps its :hover styles
+     (as [data-uh-hover]). When the mode ends, the screen hears the leaves it missed. */
+  var heldLeaves = [];
+  function keepHover(e) {
+    if (!commenting || !e.isTrusted) return;
+    e.stopImmediatePropagation();
+    heldLeaves.push({ target: e.target, event: e });
+  }
+  /* Every :hover in the screen's styles also matches [data-uh-hover], at the same specificity. */
+  function hoverRules(rules) {
+    Array.prototype.forEach.call(rules || [], function (rule) {
+      var sel = rule.selectorText;
+      if (sel && sel.indexOf(':hover') >= 0 && sel.indexOf('[data-uh-hover]') < 0) {
+        rule.selectorText = sel.replace(/(^|[^\\]):hover(?![-\w])/g, '$1:is(:hover, [data-uh-hover])');
+      }
+      if (rule.cssRules) hoverRules(rule.cssRules);
+    });
+  }
+  function holdHover() {
+    concepts.forEach(function (c) {
+      var over = c.viewport.querySelectorAll(':hover');
+      if (over.length) {
+        Array.prototype.slice.call(c.root.styleSheets).concat(Array.prototype.slice.call(c.root.adoptedStyleSheets || [])).forEach(function (sheet) {
+          try { hoverRules(sheet.cssRules); } catch (err) { /* a stylesheet from another site can't be read */ }
+        });
+        Array.prototype.forEach.call(over, function (x) { x.setAttribute('data-uh-hover', ''); });
+      }
+      /* Tooltips often let the pointer through (pointer-events: none), which would pin to what
+         is under them. Those that show text can be pointed at while the mode is on; an empty
+         one (a fade, say) or a see-through wrapper still lets the point through. */
+      Array.prototype.forEach.call(c.viewport.querySelectorAll('*'), function (x) {
+        var cs = getComputedStyle(x);
+        if (cs.pointerEvents !== 'none' || !x.textContent.trim()) return;
+        var ownText = Array.prototype.some.call(x.childNodes, function (n) { return n.nodeType === 3 && n.data.trim(); });
+        if ((ownText || !/^(transparent|rgba\(.*, 0\))$/.test(cs.backgroundColor)) && shown(x)) x.setAttribute('data-uh-point', '');
+      });
+    });
+  }
+  /* under: what the pointer is over now in the screen, which it hasn't left. */
+  function releaseHover(under) {
+    concepts.forEach(function (c) {
+      Array.prototype.forEach.call(c.viewport.querySelectorAll('[data-uh-hover], [data-uh-point]'), function (x) {
+        x.removeAttribute('data-uh-hover');
+        x.removeAttribute('data-uh-point');
+      });
+    });
+    var held = heldLeaves;
+    heldLeaves = [];
+    held.forEach(function (h) {
+      if (!h.target.isConnected || (under && h.target.contains(under))) return;
+      var e = h.event;
+      h.target.dispatchEvent(new e.constructor(e.type, {
+        bubbles: e.bubbles, cancelable: e.cancelable, composed: e.composed, view: window, relatedTarget: under,
+        clientX: e.clientX, clientY: e.clientY, screenX: e.screenX, screenY: e.screenY,
+        pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: e.isPrimary
+      }));
+    });
+  }
+  /* The element of any screen under the pointer, once the comment layer is out of the way. */
+  function underPointer() {
+    var t = pointerAt && document.elementFromPoint(pointerAt.x, pointerAt.y);
+    var c = t && concepts.filter(function (x) { return x.host === t; })[0];
+    return c ? c.root.elementFromPoint(pointerAt.x, pointerAt.y) : null;
   }
   function freeKey(e) {
     var path = e.composedPath ? e.composedPath() : [];
@@ -4456,6 +4536,8 @@ window.ultrahandSetup = function (canvas) {
     setCommenting(!commenting);
   }
   function setCommenting(on) {
+    var was = commenting;
+    if (on && !was) holdHover();
     commenting = !!on;
     document.body.classList.toggle('uh-commenting', commenting);
     if (!commenting) { clearHover(); cancelTouch(); stopFling(); aim = null; }
@@ -4473,6 +4555,7 @@ window.ultrahandSetup = function (canvas) {
     var back = commenting ? null : screenFocus;
     if (!commenting) { screenFocus = null; sketch = null; if (editing && editing.note.kind !== 'screen') closeComposer(true, false); }
     drawNotes();
+    if (was && !commenting) releaseHover(underPointer());
     if (inLayer) {
       if (back && back.isConnected && back.getClientRects().length) back.focus({ preventScroll: true });
       else focusCommentControl();
