@@ -295,7 +295,8 @@ the new version, mark each note you acted on by merging
 (`db_write` op `merge`, with the version the list gave as `ifVersion`). The canvas then
 hides its pin unless the viewer turns on Show addressed. Leave a note you didn't act on
 open, and say why. If the list comes back empty, the page may not have the `db` capability or the
-viewer couldn't write to it: ask them to check they're signed in.
+viewer isn't an editor of the artifact, and only editors can comment: ask them to check they're
+signed in and have editor access.
 If you can't read them at all (the tool isn't available or fails), say so, name the read
 you need, and stop there: don't offer pasting, copying or screenshots as a way round it.
 
