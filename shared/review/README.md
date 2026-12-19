@@ -133,6 +133,13 @@ this round" or "already there". Name any problem outside the scope that you happ
 see, but don't go looking for one.
 ```
 
+### A game's screen
+
+Write `Platform and sizes: game, …`. The word `game` makes the reviewer use
+[the game checks](../../skills/game/references/review.md) in place of the app ones. Add one
+line, facts only: `Game: <devices and inputs>, youngest player <age>, screenshots <absolute
+paths>, facts table <absolute path>`, and pass the folders with `--add-dir`.
+
 ### Checking fixes
 
 A round gets one review (step 4). Only when the user asks for the fixes to be checked

@@ -50,7 +50,7 @@ not here. Append an entry with the next ID:
 ```
 
 Keep the rule imperative and testable, give the reason in the owner's terms, and name the
-skills it applies to (`mobile`, `tablet`, `desktop`, `review`, `theme`, `theme-review` or
+skills it applies to (`mobile`, `tablet`, `desktop`, `game`, `review`, `theme`, `theme-review` or
 `all`). When a new lesson replaces an old one, keep the old one and add
 `- **Superseded by:** L7` to it, so the history stays readable. Create the file when it's
 missing, with this header:
