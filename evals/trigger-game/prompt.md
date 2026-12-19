@@ -1,5 +1,5 @@
 ---
-description: A game display request that names no skill is pointed to the on-demand game skill, not designed with app rules
+description: A plain game display request loads ultrahand:game and no other ultrahand skill
 tags: [smoke, trigger, game]
 runs: 3
 max_turns: 12

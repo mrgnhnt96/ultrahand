@@ -1,6 +1,6 @@
 ---
 name: mobile
-description: Use only when the user asks to design a mobile UI screen or flow (phone-sized layouts, touch targets, thumb reach), corrects one, says they left notes or comments on one (or just "on the design", with no platform or link named), hands an approved one off to be built, asks for ultrahand's lite mode for one, or states a lasting design preference for a phone app. Do not use for tablet, desktop, or non-UI work.
+description: Use only when the user asks to design a mobile UI screen or flow (phone-sized layouts, touch targets, thumb reach), corrects one, says they left notes or comments on one (or just "on the design", with no platform or link named), hands an approved one off to be built, asks for ultrahand's lite mode for one, or states a lasting design preference for a phone app. Do not use for tablet, desktop, a game's own screens, or non-UI work.
 ---
 
 # ultrahand: mobile
@@ -29,12 +29,10 @@ that skill is user-invoked only, so run lite from here rather than asking the us
 it. Never choose lite yourself.
 
 **Games are separate:** a game's own screens (the display during play, touch controls, its
-menus) have their own on-demand skill, and this one's app rules don't fit them. When the
-user asked for ultrahand's game skill in their own words, or the design's `config.json` (or
-its page's `uh-config`) has `"platform": "game"`, read and follow
-[skills/game/SKILL.md](../game/SKILL.md) instead of the steps below. When they asked for a
-game screen without naming it, don't design it here: say in one line that
-`/ultrahand:game` does this, and stop. An app about games is an app: carry on.
+menus) have their own skill, and this one's app rules don't fit them. For those, or when the
+design's `config.json` (or its page's `uh-config`) has `"platform": "game"`, call
+`ultrahand:game` and follow it instead of the steps below. Don't ask the user to type the
+command. An app about games is an app: carry on.
 
 ## 1. Gather requirements
 

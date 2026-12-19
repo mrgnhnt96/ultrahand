@@ -1,5 +1,5 @@
 ---
-description: Asking for ultrahand's game skill in words runs it, though Claude can't call it directly
+description: Asking for ultrahand's game skill in words runs it
 tags: [smoke, trigger, game]
 runs: 3
 max_turns: 12

@@ -121,7 +121,7 @@ a usability test is worth doing.
 If the report is going to someone else, offer to publish it as an artifact. Offer to apply
 the fixes with the matching ultrahand design skill. Use `ultrahand:desktop` (or `mobile` or
 `tablet` for those platforms) for concepts only on findings that need a new layout. A game's
-screens are fixed with `/ultrahand:game`, which the user starts.
+screens are fixed with `ultrahand:game`.
 
 ## 7. Learn
 

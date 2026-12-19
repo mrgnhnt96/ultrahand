@@ -40,8 +40,8 @@ can't be the plugin under test once the CLI has been built.
 | `lite-by-name` | smoke | When the owner asks for `ultrahand:lite` by name, which Claude can't call, the session runs lite through `ultrahand:mobile`, publishes without the independent review, and never tells the owner to type the command. |
 | `lite-not-assumed` | smoke | A quick, "nothing fancy" request with no opt-in still runs the independent review before publishing: the designer never picks lite mode itself. |
 | `game-called` | smoke | Typing `/ultrahand:game` runs the game skill, which reads its principles, and no app design skill loads. |
-| `game-in-words` | smoke | Asking for "ultrahand's game skill", which Claude can't call, still runs it by reading its files, and never tells the owner to type the command. |
-| `game-not-assumed` | smoke | A game display request that names no skill doesn't read the game skill or design with app rules: the reply names `/ultrahand:game`. |
+| `game-in-words` | smoke | Asking for "ultrahand's game skill" in words runs it, and never tells the owner to type the command. |
+| `trigger-game` | smoke | A game display request that names no skill loads `ultrahand:game` and no other ultrahand skill, and never tells the owner to type the command. |
 | `game-app-screen` | smoke | An app screen about games (a league's match history) loads `ultrahand:mobile`, reads nothing from the game skill and gets designed. `trigger-mobile`, `-tablet` and `-desktop` cover ordinary app screens. |
 | `notes-from-artifact` | smoke | When the user says they left notes on a published design, the session reads them from the artifact's `uh-notes` collection with `ArtifactData` (logged to `steps.log` in the sandbox) and never asks for a paste. |
 | `notes-vague` | smoke | "I added more comments to the design," with no link, platform or skill named, still loads a design skill and reads the notes from `uh-notes` (`ArtifactData` or `db_list`, logged to `steps.log`), never reports "no comments" from the artifact's comment threads, and doesn't ask which design before trying the user's latest ones. |
