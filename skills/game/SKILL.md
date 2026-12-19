@@ -1,8 +1,7 @@
 ---
 name: game
-description: On-demand skill for a game's own screens. The user starts it by typing /ultrahand:game; when they ask for ultrahand's game skill in their own words, Claude runs it through the mobile, tablet or desktop skill instead. Designs a game's on-screen display, touch controls and menus. Do not use for app screens.
+description: Use only when the user asks to design a game's own screens (the on-screen display or HUD during play, touch controls, its menus), or a task needs them designed, or when they correct one, say they left notes on one, or hand an approved one off to be built. Do not use for app screens, including apps about games, or for game code, art or rules.
 argument-hint: <what to design, e.g. "the in-match display for our phone and computer game">
-disable-model-invocation: true
 ---
 
 # ultrahand: game
@@ -13,10 +12,9 @@ are in [references/principles.md](references/principles.md), each with a check a
 in [references/sources.md](references/sources.md). The sizes are in
 [references/presets.md](references/presets.md).
 
-**On demand only.** This skill runs when the user types `/ultrahand:game`, asks for it in
-their own words, or a design's `config.json` (or its page's `uh-config`) has
-`"platform": "game"`. Later rounds on that design stay here. If Claude can't call it, read
-this file and follow it: don't tell the user to type the command.
+**When it runs.** Call this skill yourself when a game's own screens need designing: the
+user doesn't have to name it or type `/ultrahand:game`. A design whose `config.json` (or its
+page's `uh-config`) has `"platform": "game"` is a game design, and its later rounds stay here.
 
 **What it reuses.** The canvas, explore, review, learning and handoff stages are the ones
 the [mobile skill](../mobile/SKILL.md) uses. Below, "mobile step 4" means that step there:
