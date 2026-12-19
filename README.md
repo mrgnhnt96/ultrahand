@@ -45,13 +45,15 @@ Installs take whatever is on `main`.
 | `ultrahand:tablet` | Designing tablet UI, including split view |
 | `ultrahand:desktop` | Designing desktop UI with free window resize and min/max bounds |
 | `ultrahand:lite` | Opt in only, by typing `/ultrahand:lite <request>`: a phone, tablet or desktop design that follows the same rules and self-check but skips explore, the blueprint and the independent review |
+| `ultrahand:game` | On demand, by typing `/ultrahand:game <request>`: a game's on-screen display, touch controls and menus, on sideways phones and computer screens |
 | `ultrahand:review` | Reviewing an existing UI against cited UX research |
 | `ultrahand:theme` | Creating, extracting or extending a project's theme (design tokens) |
 | `ultrahand:theme-review` | Auditing a theme, and the designs and code that use it, for consistency and component reuse |
 
 Skills only trigger on UI design, theme or UX review requests (including corrections to a
-design). They load on their own when a request matches; to pick one yourself, call it by
-name: `/ultrahand:mobile design a checkout screen`.
+design). They load on their own when a request matches, except `lite` and `game`, which wait
+to be asked for. To pick one yourself, call it by name:
+`/ultrahand:mobile design a checkout screen`.
 
 Each design skill builds its screen into the shared canvas in `shared/canvas/`
 (see its README): mobile size presets, tablet split view, and free desktop resize

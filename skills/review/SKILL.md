@@ -57,7 +57,9 @@ report folder takes the same name. Paths are absolute, or relative to the plan's
 - **`platform`, `users`, `primary_task`:** required, for the whole plan or on a unit that
   differs. Infer them from the request and the project. In an interactive session, ask the
   user only for what can't be inferred. Otherwise write `unknown`: the reviewer lists it
-  under *Not checked*.
+  under *Not checked*. For a game's own screen (its display, touch controls or menus), start
+  `platform` with `game`, such as `game on iPhone and Windows`, and put the youngest player's
+  age in `users`: the reviewer then uses the game rules. An app about games isn't one.
 - **`lessons`:** the path to the project's `design/LESSONS.md`, if it has one. Pass the path
   on without reading the file for the review: each reviewer reads it and applies it.
 - **`code`, `captures`:** every unit needs at least one of them. `state`, `theme` and `size`
@@ -118,7 +120,8 @@ a usability test is worth doing.
 
 If the report is going to someone else, offer to publish it as an artifact. Offer to apply
 the fixes with the matching ultrahand design skill. Use `ultrahand:desktop` (or `mobile` or
-`tablet` for those platforms) for concepts only on findings that need a new layout.
+`tablet` for those platforms) for concepts only on findings that need a new layout. A game's
+screens are fixed with `/ultrahand:game`, which the user starts.
 
 ## 7. Learn
 

@@ -15,6 +15,12 @@ principles:
 [mobile](../../mobile/references/principles.md),
 [tablet](../../tablet/references/principles.md) and
 [desktop](../../desktop/references/principles.md).
+
+**A game's own screen** (the brief says `game`, or the design shows a game being played or
+its menus) is judged by game rules, not app rules. Read
+[skills/game/references/review.md](../../game/references/review.md) before step 2: it says
+which checks below to skip and adds its own passes. For anything else, don't open it.
+
 Token use, component reuse and consistency across screens are the `theme-review` skill's
 job, not this one's.
 
@@ -52,7 +58,7 @@ Mark each finding's evidence: **Confirmed** (seen in code or measured on the can
 
 Write these down before you judge anything; a finding only makes sense against them.
 
-- **Platform:** iOS, iPadOS, Android, macOS, Windows or the web. Read it from the canvas
+- **Platform:** iOS, iPadOS, Android, macOS, Windows, the web, or a game on any of them. Read it from the canvas
   (`size.platform`), the code, or the visual style, if the brief doesn't give it. If it's
   still unclear, say so under *Not checked*.
 - **Current size:** width × height, and the width size class: compact < 600, medium

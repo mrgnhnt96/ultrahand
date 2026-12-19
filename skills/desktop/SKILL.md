@@ -29,6 +29,14 @@ This is also the way in when the user asks for lite and `/ultrahand:lite` can't 
 that skill is user-invoked only, so run lite from here rather than asking the user to type
 it. Never choose lite yourself.
 
+**Games are separate:** a game's own screens (the display during play, touch controls, its
+menus) have their own on-demand skill, and this one's app rules don't fit them. When the
+user asked for ultrahand's game skill in their own words, or the design's `config.json` (or
+its page's `uh-config`) has `"platform": "game"`, read and follow
+[skills/game/SKILL.md](../game/SKILL.md) instead of the steps below. When they asked for a
+game screen without naming it, don't design it here: say in one line that
+`/ultrahand:game` does this, and stop. An app about games is an app: carry on.
+
 ## 1. Gather requirements
 
 Ask only for what you can't infer. Settle these before drawing:
