@@ -286,6 +286,7 @@ body[data-pop-open] .uh-comment-hint { display: none; }
 .uh-pv-lbl { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--muted); }
 .uh-pv-rows > .uh-sc { justify-self: start; }
 .uh-pv-rows .uh-sc > button { padding: 0 10px; font-size: 13px; line-height: 16px; }
+#uh-states > button { flex: none; white-space: nowrap; }
 #uh-schemes > button { width: 36px; padding: 0; }
 .uh-switch-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .uh-switch {
@@ -1025,6 +1026,22 @@ body.uh-space .uh-notes, body.uh-panning .uh-notes, body.uh-dragging .uh-notes {
   #uh-states { flex-direction: column; align-items: stretch; height: auto; justify-self: stretch; }
   #uh-states > button { justify-content: flex-start; width: 100%; padding-left: 14px; }
   #uh-states > button[aria-checked="true"]::after { left: 4px; top: 50%; bottom: auto; width: 2px; height: 12px; margin: -6px 0 0; }
+}
+/* States too many or too long for one short row (layoutStates decides): a list that reads
+   down its columns, up to three, and drops columns as the window narrows. */
+.uh-preview-pop:has(#uh-states[data-list]) .uh-pv-lbl#uh-state-label { align-self: start; padding-top: 8px; }
+#uh-states[data-list] {
+  display: block; height: auto; justify-self: stretch;
+  width: calc(var(--uh-state-cols) * 196px); max-width: 100%;
+  columns: var(--uh-state-cols) 144px; column-gap: 4px;
+}
+#uh-states[data-list] > button {
+  display: flex; justify-content: flex-start; width: 100%; height: auto; min-height: 28px;
+  padding: 6px 10px 6px 14px; break-inside: avoid; white-space: normal; text-align: left;
+}
+#uh-states[data-list] > button[aria-checked="true"]::after { left: 4px; top: 50%; bottom: auto; width: 2px; height: 12px; margin: -6px 0 0; }
+@media (max-width: 539px) {
+  .uh-preview-pop:has(#uh-states[data-list]) .uh-pv-lbl#uh-state-label { padding-top: 0; }
 }
 @media (max-height: 559px) {
   .uh-dock { bottom: 8px; }
@@ -2997,7 +3014,44 @@ window.ultrahandSetup = function (canvas) {
   });
   el.state.hidden = el.stateLabel.hidden = states.length < 2;
   if (states.length < 2) el.state.style.display = el.stateLabel.style.display = 'none';
+  /* In columns, Left and Right go to the nearest state in the next column over. With one
+     column they step through the list, as wireRadio does everywhere. */
+  el.state.addEventListener('keydown', function (e) {
+    var dir = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+    var from = e.target.closest('[role="radio"]');
+    if (!dir || !from || !el.state.hasAttribute('data-list')) return;
+    var at = from.getBoundingClientRect(), multi = false, best = null, bestD = Infinity;
+    Array.prototype.forEach.call(el.state.children, function (b) {
+      var r = b.getBoundingClientRect(), dx = (r.left - at.left) * dir;
+      if (Math.abs(dx) < 2) return;
+      multi = true;
+      var d = dx * 1000 + Math.abs(r.top - at.top);
+      if (dx > 0 && d < bestD) { best = b; bestD = d; }
+    });
+    if (!multi) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (!best) return;
+    setState(best.dataset.state);
+    roveRadios();
+    best.focus();
+    best.scrollIntoView({ block: 'nearest' });
+  });
   wireRadio(el.state, function (b) { setState(b.dataset.state); });
+  /* One row while the states fit in STATE_ROW px (what the panel has at the narrowest window
+     that keeps labels beside controls); past that, a list of about 8 rows a column. */
+  var STATE_ROW = 420;
+  function layoutStates() {
+    if (states.length < 2) return;
+    var s = el.state.style;
+    el.state.removeAttribute('data-list');
+    s.position = 'absolute'; s.flexDirection = 'row'; s.width = 'max-content';
+    var long = el.state.offsetWidth > STATE_ROW;
+    s.position = s.flexDirection = s.width = '';
+    el.state.toggleAttribute('data-list', long);
+    s.setProperty('--uh-state-cols', String(Math.min(3, Math.ceil(states.length / 8))));
+  }
+  el.previewMenu.uhOpen = layoutStates;
   wireRadio(byId('uh-schemes'), function (b) { st.scheme = b.dataset.scheme; render(); });
   wireRadio(byId('uh-texts'), function (b) { st.textScale = Number(b.dataset.text) || 1; render(); });
   el.targets.addEventListener('click', function () { st.showTargets = !st.showTargets; render(); });
