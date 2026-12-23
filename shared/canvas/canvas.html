@@ -2520,6 +2520,62 @@ window.ultrahandSetup = function (canvas) {
     }
     layoutNotes();
   }, { passive: true });
+  /* ---------- Sticky bars in Safari ---------- */
+  /* WebKit measures the area a sticky element sticks within at its size on screen, not its
+     layout size. In a frame drawn at 60%, a bar with bottom: 0 stuck 60% of the way down the
+     screen, in Safari and in every iPhone browser. top and left are right; bottom and right
+     are off by the scroll area's size × (1 - zoom). A paused animation adds that back on top
+     of the screen's own value, so the screen's styles are left alone. A probe turns this on
+     only where the browser gets it wrong, so it stops by itself once WebKit is fixed. */
+  var stickyOff = (function () {
+    if (!window.MutationObserver || !Element.prototype.animate) return false;
+    var box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:100px;overflow:hidden;visibility:hidden;transform:scale(0.5);transform-origin:0 0';
+    box.innerHTML = '<div style="height:200px"><div style="height:190px"></div><div style="position:sticky;bottom:0;height:10px"></div></div>';
+    document.body.append(box);
+    var gap = box.getBoundingClientRect().bottom - box.firstChild.lastChild.getBoundingClientRect().bottom;
+    box.remove();
+    return Math.abs(gap) > 1;
+  })();
+  var stickyFixes = [];
+  var stickySizes = stickyOff && window.ResizeObserver ? new ResizeObserver(fixSticky) : null;
+  function scrollerOf(e) {
+    for (var p = e.parentElement; p; p = p.parentElement) {
+      var cs = getComputedStyle(p);
+      if (/auto|scroll|hidden/.test(cs.overflowX + cs.overflowY)) return { el: p, cs: cs };
+    }
+    return null;
+  }
+  function fixSticky() {
+    if (!stickyOff) return;
+    stickyFixes.forEach(function (a) { a.cancel(); });
+    stickyFixes = [];
+    if (st.s === 1) return;
+    var todo = [];
+    concepts.forEach(function (c) {
+      Array.prototype.forEach.call(c.viewport.querySelectorAll('*'), function (e) {
+        var cs = getComputedStyle(e);
+        if (cs.position !== 'sticky' || (cs.bottom === 'auto' && cs.right === 'auto')) return;
+        var sc = e.getClientRects().length && scrollerOf(e);
+        if (!sc) return;
+        var n = function (k) { return parseFloat(sc.cs[k]) || 0; }, add = {};
+        if (cs.bottom !== 'auto') add.bottom = (st.s - 1) * (sc.el.clientHeight - n('paddingTop') - n('paddingBottom')) + 'px';
+        if (cs.right !== 'auto') add.right = (st.s - 1) * (sc.el.clientWidth - n('paddingLeft') - n('paddingRight')) + 'px';
+        todo.push([e, add]);
+        if (stickySizes) stickySizes.observe(sc.el);
+      });
+    });
+    stickyFixes = todo.map(function (t) {
+      var a = t[0].animate([t[1], t[1]], { duration: 1, fill: 'both', composite: 'add' });
+      a.pause();
+      return a;
+    });
+  }
+  if (stickyOff) concepts.forEach(function (c) {
+    new MutationObserver(fixSticky).observe(c.viewport, { subtree: true, childList: true, attributes: true });
+  });
+
   /* opts.scale holds the zoom (during a drag). opts.anchor = { fx, fy, cx, cy } keeps the
      point at fraction fx, fy of the frame area at stage pixel cx, cy: a drag anchors the
      frame's centre, a pinch the point under the pointer. Default: the stage's centre. */
@@ -2591,6 +2647,7 @@ window.ultrahandSetup = function (canvas) {
     el.rig.style.height = rh + 'px';
     el.rig.style.setProperty('--s', s);
     el.rig.style.transform = 'translate(' + MARGIN + 'px, ' + MARGIN + 'px) scale(' + s + ')';
+    fixSticky();
     var sw = rw * s + 2 * MARGIN, sh = rh * s + 2 * MARGIN;
     el.scaler.style.width = sw + 'px';
     el.scaler.style.height = sh + 'px';
